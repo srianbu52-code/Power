@@ -43,6 +43,39 @@ const batteries = [
   { x: 780, y: 410, collected: false },
   { x: 480, y: 100, collected: false },
 ];
+const wallSegments = [
+  { x: 310, y: 32, width: 16, height: 58 },
+  { x: 310, y: 146, width: 16, height: 58 },
+  { x: 310, y: 224, width: 16, height: 124 },
+  { x: 310, y: 410, width: 16, height: 106 },
+  { x: 634, y: 32, width: 16, height: 58 },
+  { x: 634, y: 146, width: 16, height: 58 },
+  { x: 634, y: 224, width: 16, height: 124 },
+  { x: 634, y: 410, width: 16, height: 106 },
+  { x: 24, y: 260, width: 90, height: 14 },
+  { x: 196, y: 260, width: 104, height: 14 },
+  { x: 660, y: 260, width: 86, height: 14 },
+  { x: 828, y: 260, width: 108, height: 14 },
+  { x: 326, y: 200, width: 112, height: 16 },
+  { x: 522, y: 200, width: 112, height: 16 },
+  { x: 326, y: 340, width: 112, height: 16 },
+  { x: 522, y: 340, width: 112, height: 16 },
+];
+const obstacles = [
+  { x: 76, y: 164, width: 54, height: 34, kind: "cabinet" },
+  { x: 852, y: 162, width: 46, height: 34, kind: "cabinet" },
+  { x: 354, y: 50, width: 46, height: 36, kind: "panel" },
+  { x: 560, y: 50, width: 48, height: 38, kind: "generator" },
+  { x: 354, y: 244, width: 48, height: 52, kind: "crate" },
+  { x: 558, y: 244, width: 48, height: 52, kind: "generator" },
+  { x: 82, y: 376, width: 52, height: 48, kind: "crate" },
+  { x: 226, y: 458, width: 50, height: 38, kind: "cabinet" },
+  { x: 684, y: 458, width: 50, height: 38, kind: "cabinet" },
+  { x: 836, y: 366, width: 52, height: 48, kind: "generator" },
+  { x: 366, y: 446, width: 44, height: 42, kind: "crate" },
+  { x: 550, y: 446, width: 44, height: 42, kind: "crate" },
+];
+const solidObjects = wallSegments.concat(obstacles);
 
 let collected = 0;
 let elapsed = 0;
@@ -51,33 +84,215 @@ let previousFrame = 0;
 let animationFrameId = 0;
 let playerColor = "#f2bd5b";
 
-function drawRoom() {
-  context.fillStyle = "#151d2b";
+function drawFloor() {
+  context.fillStyle = "#11191b";
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
-  context.strokeStyle = "#202c3e";
-  context.lineWidth = 2;
-  for (let x = 0; x < WIDTH; x += 48) {
+  context.fillStyle = "#263033";
+  context.fillRect(26, 34, 278, 220);
+  context.fillRect(656, 34, 278, 220);
+  context.fillRect(26, 280, 278, 236);
+  context.fillRect(656, 280, 278, 236);
+  context.fillStyle = "#20292c";
+  context.fillRect(332, 34, 280, 158);
+  context.fillRect(332, 364, 280, 152);
+  context.fillStyle = "#182124";
+  context.fillRect(332, 222, 280, 110);
+
+  context.strokeStyle = "#71808016";
+  context.lineWidth = 1;
+  for (let x = 24; x < WIDTH; x += 48) {
     context.beginPath();
     context.moveTo(x, 0);
     context.lineTo(x, HEIGHT);
     context.stroke();
   }
-  for (let y = 0; y < HEIGHT; y += 48) {
+  for (let y = 24; y < HEIGHT; y += 48) {
     context.beginPath();
     context.moveTo(0, y);
     context.lineTo(WIDTH, y);
     context.stroke();
   }
 
-  context.strokeStyle = "#60708a";
-  context.lineWidth = 8;
-  context.strokeRect(4, 4, WIDTH - 8, HEIGHT - 8);
+  context.fillStyle = "#354044";
+  for (let x = 48; x < WIDTH - 30; x += 96) {
+    for (let y = 48; y < HEIGHT - 30; y += 96) {
+      context.fillRect(x, y, 2, 2);
+    }
+  }
+}
 
-  context.fillStyle = "#29364a";
-  context.fillRect(290, 205, 110, 30);
-  context.fillRect(610, 300, 30, 110);
-  context.fillRect(440, 400, 90, 24);
+function drawWall(segment) {
+  const { x, y, width, height } = segment;
+  context.fillStyle = "#090e10";
+  context.fillRect(x - 2, y + 3, width + 4, height + 3);
+  context.fillStyle = "#394346";
+  context.fillRect(x, y, width, height);
+  context.fillStyle = "#596366";
+  if (width > height) {
+    context.fillRect(x, y, width, 3);
+    context.fillStyle = "#242d30";
+    context.fillRect(x, y + height - 3, width, 3);
+    for (let boltX = x + 12; boltX < x + width - 5; boltX += 25) {
+      context.fillStyle = "#141b1d";
+      context.fillRect(boltX, y + 6, 3, 3);
+      context.fillRect(boltX, y + height - 9, 3, 3);
+    }
+  } else {
+    context.fillRect(x, y, 3, height);
+    context.fillStyle = "#242d30";
+    context.fillRect(x + width - 3, y, 3, height);
+    for (let boltY = y + 12; boltY < y + height - 5; boltY += 25) {
+      context.fillStyle = "#141b1d";
+      context.fillRect(x + 6, boltY, 3, 3);
+      context.fillRect(x + width - 9, boltY, 3, 3);
+    }
+  }
+}
+
+function drawDoorMarks(x, y, width, height, verticalWall) {
+  context.fillStyle = "#d1a342";
+  context.fillRect(x, y, width, 3);
+  context.fillRect(x, y + height - 3, width, 3);
+  if (!verticalWall) {
+    context.fillRect(x, y, 3, height);
+    context.fillRect(x + width - 3, y, 3, height);
+  }
+  context.fillStyle = "#151a1a";
+  if (verticalWall) {
+    for (let stripe = 0; stripe < width; stripe += 8) {
+      context.fillRect(x + stripe, y + 1, 3, 2);
+      context.fillRect(x + stripe, y + height - 3, 3, 2);
+    }
+  } else {
+    for (let stripe = 0; stripe < height; stripe += 8) {
+      context.fillRect(x + 1, y + stripe, 2, 3);
+      context.fillRect(x + width - 3, y + stripe, 2, 3);
+    }
+  }
+}
+
+function drawMachine(obstacle) {
+  const { x, y, width, height, kind } = obstacle;
+  context.fillStyle = "#080d0f";
+  context.fillRect(x + 3, y + 5, width, height);
+  context.fillStyle = kind === "crate" ? "#38352b" : "#364145";
+  context.fillRect(x, y, width, height);
+  context.strokeStyle = kind === "crate" ? "#8b7040" : "#69777a";
+  context.lineWidth = 2;
+  context.strokeRect(x + 1, y + 1, width - 2, height - 2);
+
+  if (kind === "crate") {
+    context.strokeStyle = "#78633c";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(x + 5, y + 5);
+    context.lineTo(x + width - 5, y + height - 5);
+    context.moveTo(x + width - 5, y + 5);
+    context.lineTo(x + 5, y + height - 5);
+    context.stroke();
+  } else {
+    context.fillStyle = "#1a2325";
+    context.fillRect(x + 6, y + 7, width - 12, 8);
+    context.fillStyle = kind === "generator" ? "#bf7546" : "#d0a54b";
+    context.fillRect(x + width - 12, y + 7, 4, 4);
+    context.fillStyle = "#20292b";
+    for (let ventY = y + 22; ventY < y + height - 5; ventY += 6) {
+      context.fillRect(x + 7, ventY, width - 14, 2);
+    }
+  }
+
+  context.fillStyle = "#a6aa9d";
+  context.fillRect(x + 4, y + 4, 3, 3);
+  context.fillRect(x + width - 7, y + 4, 3, 3);
+}
+
+function drawRoomLabel(x, y, name, code) {
+  context.fillStyle = "#090f11b8";
+  context.fillRect(x, y, 112, 25);
+  context.fillStyle = "#c69d4d";
+  context.fillRect(x, y, 2, 25);
+  context.font = "700 8px Segoe UI, sans-serif";
+  context.fillText(code, x + 8, y + 10);
+  context.fillStyle = "#b4bcb6";
+  context.font = "700 9px Segoe UI, sans-serif";
+  context.fillText(name, x + 8, y + 20);
+}
+
+function drawEmergencyLight(x, y) {
+  const glow = context.createRadialGradient(x, y, 2, x, y, 34);
+  glow.addColorStop(0, "#db594655");
+  glow.addColorStop(1, "#db594400");
+  context.fillStyle = glow;
+  context.fillRect(x - 34, y - 34, 68, 68);
+  context.fillStyle = "#9c473d";
+  context.fillRect(x - 5, y - 3, 10, 6);
+  context.fillStyle = "#f0785d";
+  context.fillRect(x - 3, y - 2, 6, 4);
+}
+
+function drawRoom() {
+  drawFloor();
+
+  context.strokeStyle = "#536064";
+  context.lineWidth = 10;
+  context.strokeRect(5, 5, WIDTH - 10, HEIGHT - 10);
+  context.strokeStyle = "#111719";
+  context.lineWidth = 3;
+  context.strokeRect(12, 12, WIDTH - 24, HEIGHT - 24);
+
+  wallSegments.forEach(drawWall);
+  obstacles.forEach(drawMachine);
+
+  drawDoorMarks(310, 90, 16, 56, true);
+  drawDoorMarks(310, 348, 16, 62, true);
+  drawDoorMarks(634, 90, 16, 56, true);
+  drawDoorMarks(634, 348, 16, 62, true);
+  drawDoorMarks(114, 260, 82, 14, false);
+  drawDoorMarks(746, 260, 82, 14, false);
+  drawDoorMarks(438, 200, 84, 16, false);
+  drawDoorMarks(438, 340, 84, 16, false);
+
+  context.strokeStyle = "#748080";
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(30, 52);
+  context.lineTo(30, 230);
+  context.lineTo(48, 230);
+  context.moveTo(930, 45);
+  context.lineTo(930, 238);
+  context.lineTo(910, 238);
+  context.moveTo(340, 42);
+  context.lineTo(340, 54);
+  context.lineTo(620, 54);
+  context.lineTo(620, 42);
+  context.stroke();
+
+  drawRoomLabel(44, 44, "PUMP ROOM", "A-01");
+  drawRoomLabel(416, 40, "GENERATOR HALL", "B-02");
+  drawRoomLabel(674, 44, "SWITCH ROOM", "C-03");
+  drawRoomLabel(44, 292, "SUPPLY BAY", "A-04");
+  drawRoomLabel(674, 292, "TURBINE HALL", "C-05");
+
+  drawEmergencyLight(44, 46);
+  drawEmergencyLight(916, 46);
+  drawEmergencyLight(44, 492);
+  drawEmergencyLight(916, 492);
+  drawEmergencyLight(480, 226);
+
+  context.strokeStyle = "#a0a698";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(424, 254);
+  context.lineTo(536, 254);
+  context.moveTo(424, 286);
+  context.lineTo(536, 286);
+  context.stroke();
+
+  context.fillStyle = "#96a19c";
+  context.font = "700 7px Segoe UI, sans-serif";
+  context.fillText("SERVICE CORRIDOR", 433, 249);
+  context.fillText("EMERGENCY POWER", 432, 299);
 }
 
 function drawBattery(battery) {
@@ -183,6 +398,16 @@ function approach(current, target, amount) {
   return Math.max(current - amount, target);
 }
 
+function collidesWithWorld(x, y) {
+  return solidObjects.some((object) => {
+    const closestX = Math.max(object.x, Math.min(x, object.x + object.width));
+    const closestY = Math.max(object.y, Math.min(y, object.y + object.height));
+    const distanceX = x - closestX;
+    const distanceY = y - closestY;
+    return distanceX * distanceX + distanceY * distanceY < player.radius * player.radius;
+  });
+}
+
 function update(delta) {
   let horizontal = 0;
   let vertical = 0;
@@ -210,10 +435,19 @@ function update(delta) {
   const maxX = WIDTH - ARENA_INSET - player.radius;
   const minY = ARENA_INSET + player.radius;
   const maxY = HEIGHT - ARENA_INSET - player.radius;
-  player.x = Math.max(minX, Math.min(maxX, nextX));
-  player.y = Math.max(minY, Math.min(maxY, nextY));
-  if (player.x !== nextX) player.velocityX = 0;
-  if (player.y !== nextY) player.velocityY = 0;
+  const clampedX = Math.max(minX, Math.min(maxX, nextX));
+  if (!collidesWithWorld(clampedX, player.y)) {
+    player.x = clampedX;
+  } else {
+    player.velocityX = 0;
+  }
+
+  const clampedY = Math.max(minY, Math.min(maxY, nextY));
+  if (!collidesWithWorld(player.x, clampedY)) {
+    player.y = clampedY;
+  } else {
+    player.velocityY = 0;
+  }
 
   if (Math.hypot(player.velocityX, player.velocityY) > 5) {
     player.walkTime += delta * 11;
