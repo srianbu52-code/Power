@@ -784,6 +784,99 @@ button {
   line-height: 1.5;
 }
 
+.generator-objective-progress {
+  display: grid;
+  gap: 7px;
+  margin-top: 3px;
+}
+
+.generator-objective-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.level-objective .generator-objective-heading strong {
+  color: #f0eee7;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+}
+
+.level-objective .generator-objective-heading span {
+  color: #d7ad50;
+  font-size: 0.53rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.generator-objective-track {
+  height: 5px;
+  overflow: hidden;
+  border: 1px solid #394548;
+  background: #080d11;
+}
+
+.generator-objective-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #a77732, #edc262);
+  transition: width 180ms ease-out;
+}
+
+.generator-objective-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.generator-objective-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 6px;
+  border: 1px solid #333f42;
+  padding: 5px 7px;
+  background: #101719;
+}
+
+.generator-objective-list li > span {
+  grid-row: span 2;
+  color: #e6b64e;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.level-objective .generator-objective-list li > strong {
+  overflow: hidden;
+  color: #d6d8d1;
+  font-size: 0.56rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.generator-objective-list li > small {
+  color: #929b98;
+  font-size: 0.47rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.generator-objective-list li.complete {
+  border-color: #3e765c;
+  background: #102018;
+}
+
+.generator-objective-list li.complete > span,
+.level-objective .generator-objective-list li.complete > strong,
+.generator-objective-list li.complete > small {
+  color: #75d89a;
+}
+
 .hazard-status {
   display: grid;
   grid-template-columns: 10px 1fr;

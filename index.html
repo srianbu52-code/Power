@@ -143,6 +143,22 @@
           <p>LEVEL 1 / TUTORIAL</p>
           <strong id="level-objective-title">Repair the marked generator</strong>
           <span id="level-objective-copy">Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.</span>
+          <div class="generator-objective-progress" id="generator-objective-progress" hidden>
+            <div class="generator-objective-heading">
+              <strong id="generator-objective-count" role="status" aria-live="polite">0 / 5 RESTORED</strong>
+              <span>ALL REQUIRED</span>
+            </div>
+            <div class="generator-objective-track" id="generator-objective-track" role="progressbar" aria-label="Generators restored" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-valuetext="0 of 5 generators restored">
+              <span id="generator-objective-fill"></span>
+            </div>
+            <ol class="generator-objective-list" id="generator-objective-list" aria-label="Level 2 generator checklist" hidden>
+              <li data-generator-objective="01"><span>01</span><strong>Generator 01</strong><small>OFFLINE</small></li>
+              <li data-generator-objective="02"><span>02</span><strong>Generator 02</strong><small>OFFLINE</small></li>
+              <li data-generator-objective="03"><span>03</span><strong>Generator 03</strong><small>OFFLINE</small></li>
+              <li data-generator-objective="04"><span>04</span><strong>Generator 04</strong><small>OFFLINE</small></li>
+              <li data-generator-objective="05"><span>05</span><strong>Generator 05</strong><small>OFFLINE</small></li>
+            </ol>
+          </div>
         </aside>
         <aside class="hazard-status" id="hazard-status" role="status" aria-live="polite" hidden>
           <span class="hazard-status-light" aria-hidden="true"></span>

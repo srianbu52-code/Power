@@ -6,6 +6,12 @@ const mapCanvas = document.querySelector("#map-canvas");
 const mapContext = mapCanvas.getContext("2d");
 const levelObjectiveTitle = document.querySelector("#level-objective-title");
 const levelObjectiveCopy = document.querySelector("#level-objective-copy");
+const generatorObjectiveProgress = document.querySelector("#generator-objective-progress");
+const generatorObjectiveCount = document.querySelector("#generator-objective-count");
+const generatorObjectiveTrack = document.querySelector("#generator-objective-track");
+const generatorObjectiveFill = document.querySelector("#generator-objective-fill");
+const generatorObjectiveList = document.querySelector("#generator-objective-list");
+const generatorObjectiveSteps = Array.from(document.querySelectorAll("[data-generator-objective]"));
 const hazardStatus = document.querySelector("#hazard-status");
 const hazardTitle = document.querySelector("#hazard-title");
 const hazardDescription = document.querySelector("#hazard-description");
@@ -326,9 +332,11 @@ function configureLevel(mode) {
   gameLevelLabel.textContent = tutorialMode
     ? "LEVEL 1 / TRAINING BAY"
     : levelTwoMode ? "LEVEL 2 / REFINERY COMPLEX" : "SURVIVAL RUN / SECTOR 07";
-  levelObjectiveTitle.textContent = levelTwoMode ? "Repair all five generators" : "Repair the marked generator";
+  levelObjectiveTitle.textContent = levelTwoMode
+    ? "Restore all five generators and survive"
+    : "Repair the marked generator";
   levelObjectiveCopy.textContent = levelTwoMode
-    ? "Explore the expanded refinery. Repair all five generators, watch patrols, and leave the orange zone when its lights flash; red zones are active."
+    ? "Hold E at each site. Survive hostile attacks; reaching 0 health ends the run. Evacuate flashing orange zones before they turn red."
     : "Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.";
   objectiveHint.textContent = tutorialMode
     ? "Repair Generator 01: hold E nearby. Avoid the patrol."
@@ -348,6 +356,20 @@ function updateGeneratorCount() {
     ? `OBJECTIVE ${repairedCount} / ${levelGenerators.length}`
     : levelTwoMode ? `REPAIRED ${repairedCount} / ${levelGenerators.length}`
       : `${repairedCount} / ${levelGenerators.length} ONLINE`;
+  generatorObjectiveProgress.hidden = !levelTwoMode;
+  generatorObjectiveList.hidden = !levelTwoMode;
+  generatorObjectiveCount.textContent = `${repairedCount} / ${levelGenerators.length} RESTORED`;
+  generatorObjectiveFill.style.width = `${(repairedCount / levelGenerators.length) * 100}%`;
+  generatorObjectiveTrack.setAttribute("aria-valuenow", String(repairedCount));
+  generatorObjectiveTrack.setAttribute("aria-valuetext",
+    `${repairedCount} of ${levelGenerators.length} generators restored`);
+  generatorObjectiveSteps.forEach((step, index) => {
+    const generator = levelTwoGenerators[index];
+    const repaired = generator.repaired;
+    step.classList.toggle("complete", repaired);
+    step.setAttribute("aria-label", `Generator ${generator.id} ${repaired ? "restored" : "offline"}`);
+    step.querySelector("small").textContent = repaired ? "ONLINE" : "OFFLINE";
+  });
 }
 
 function drawLevelTwoFloor() {
