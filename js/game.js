@@ -17,6 +17,9 @@ const interactionPercent = document.querySelector("#interaction-percent");
 const repairProgressFill = document.querySelector("#repair-progress-fill");
 const generatorCount = document.querySelector("#generator-count");
 const threatAlert = document.querySelector("#threat-alert");
+const threatTitle = document.querySelector("#threat-title");
+const threatDirection = document.querySelector("#threat-direction");
+const threatMeterFill = document.querySelector("#threat-meter-fill");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
 const selectedSurvivorLabel = document.querySelector("#selected-survivor-label");
@@ -45,6 +48,7 @@ const PLAYER_ACCELERATION = 900;
 const PLAYER_FRICTION = 1200;
 const ARENA_INSET = 8;
 const REPAIR_DURATION = 2.2;
+const ENEMY_DETECTION_RADIUS = 300;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -768,7 +772,8 @@ function updateEnemies(delta) {
     const distanceToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
     const illuminated = isEnemyIlluminated(enemy);
     const inDarkness = !illuminated;
-    const canSeePlayer = distanceToPlayer < 270 && hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+    const canSeePlayer = distanceToPlayer < ENEMY_DETECTION_RADIUS
+      && hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
     let targetX;
     let targetY;
     let speed;
@@ -830,9 +835,33 @@ function updateEnemies(delta) {
 }
 
 function updateThreatAlert() {
-  const closeHunter = enemies.some((enemy) => enemy.state === "hunt"
-    && Math.hypot(player.x - enemy.x, player.y - enemy.y) < 190);
-  threatAlert.hidden = !closeHunter;
+  const hunters = enemies
+    .filter((enemy) => enemy.state === "hunt")
+    .map((enemy) => ({
+      enemy,
+      distance: Math.hypot(player.x - enemy.x, player.y - enemy.y),
+    }))
+    .sort((first, second) => first.distance - second.distance);
+  const nearest = hunters[0];
+  if (!nearest) {
+    threatAlert.hidden = true;
+    threatAlert.classList.remove("critical");
+    threatMeterFill.style.width = "0";
+    return;
+  }
+
+  const offsetX = nearest.enemy.x - player.x;
+  const offsetY = nearest.enemy.y - player.y;
+  const direction = Math.abs(offsetX) > Math.abs(offsetY)
+    ? (offsetX < 0 ? "WEST" : "EAST")
+    : (offsetY < 0 ? "NORTH" : "SOUTH");
+  threatTitle.textContent = nearest.distance < 95
+    ? "HOSTILE CLOSE"
+    : nearest.distance < 160 ? "HOSTILE CLOSING" : "HOSTILE DETECTED";
+  threatDirection.textContent = `APPROACHING FROM THE ${direction}`;
+  threatMeterFill.style.width = `${Math.max(0, 100 - (nearest.distance / ENEMY_DETECTION_RADIUS) * 100)}%`;
+  threatAlert.classList.toggle("critical", nearest.distance < 110);
+  threatAlert.hidden = false;
 }
 
 function getNearbyGenerator() {

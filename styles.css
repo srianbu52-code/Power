@@ -1075,26 +1075,74 @@ kbd {
   z-index: 2;
   top: 14px;
   left: 14px;
+  display: flex;
+  width: min(250px, calc(100% - 24px));
+  align-items: flex-start;
+  gap: 9px;
   border: 1px solid #d8584b99;
   padding: 8px 11px;
   background: #150d0de8;
-  color: #f08a76;
-  font-size: 0.65rem;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   box-shadow: 0 5px 16px #0009;
 }
 
-.threat-alert span {
+.threat-alert-icon {
   display: inline-grid;
+  flex: 0 0 auto;
   width: 16px;
   height: 16px;
   place-items: center;
-  margin-right: 5px;
   border-radius: 50%;
   background: #d8584b;
   color: #170d0b;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.threat-alert-copy {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  padding-top: 1px;
+}
+
+.threat-alert-copy strong {
+  color: #ff8875;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+.threat-alert-copy > span {
+  color: #c4a49c;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.threat-meter {
+  height: 3px;
+  overflow: hidden;
+  margin-top: 2px;
+  background: #39201e;
+}
+
+.threat-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #ed584b;
+  box-shadow: 0 0 8px #f0443a;
+  transition: width 100ms linear;
+}
+
+.threat-alert.critical {
+  border-color: #ff544b;
+  background: #210c0beF;
+  animation: threat-pulse 700ms ease-in-out infinite alternate;
+}
+
+@keyframes threat-pulse {
+  to { box-shadow: 0 0 18px #ee544966, 0 5px 16px #0009; }
 }
 
 .interaction-prompt {
@@ -1206,10 +1254,20 @@ kbd {
   }
 
   .threat-alert {
-    top: 7px;
+    top: auto;
+    bottom: 59px;
     left: 7px;
+    width: min(160px, calc(100% - 16px));
     padding: 6px 7px;
-    font-size: 0.52rem;
+    gap: 6px;
+  }
+
+  .threat-alert-copy strong {
+    font-size: 0.55rem;
+  }
+
+  .threat-alert-copy > span {
+    font-size: 0.46rem;
   }
 
   .interaction-prompt {

@@ -133,7 +133,12 @@
             <div class="minimap-legend"><span><i class="you-marker"></i> YOU</span><span><i class="fault-marker"></i> GENS</span><span><i class="enemy-marker"></i> THREATS</span></div>
           </aside>
           <div class="threat-alert" id="threat-alert" role="status" aria-live="polite" hidden>
-            <span aria-hidden="true">!</span> Hostile nearby
+            <span class="threat-alert-icon" aria-hidden="true">!</span>
+            <div class="threat-alert-copy">
+              <strong id="threat-title">HOSTILE DETECTED</strong>
+              <span id="threat-direction">APPROACHING</span>
+              <div class="threat-meter" aria-hidden="true"><span id="threat-meter-fill"></span></div>
+            </div>
           </div>
           <div class="interaction-prompt" id="interaction-prompt" role="status" aria-live="polite" hidden>
             <div class="interaction-prompt-heading">
