@@ -985,3 +985,140 @@ kbd {
     transition-duration: 0.01ms !important;
   }
 }
+
+.minimap {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  width: 214px;
+  border: 1px solid #7180807a;
+  padding: 8px;
+  background: #080d11eF;
+  box-shadow: 0 8px 24px #0009;
+  pointer-events: none;
+}
+
+.minimap-heading,
+.minimap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.minimap-heading {
+  margin-bottom: 6px;
+  color: #b7c0bd;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.minimap-heading strong {
+  color: #e4bb60;
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+}
+
+#map-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #74808166;
+  background: #11191b;
+}
+
+.minimap-legend {
+  gap: 7px;
+  margin-top: 6px;
+  color: #8d9997;
+  font-size: 0.47rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.minimap-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.minimap-legend i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.you-marker {
+  background: #f2bd5b;
+  box-shadow: 0 0 6px #f2bd5b;
+}
+
+.fault-marker {
+  background: #e45b48;
+  box-shadow: 0 0 6px #e45b48;
+}
+
+.interaction-prompt {
+  position: absolute;
+  z-index: 3;
+  bottom: 13px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #d5aa4b88;
+  padding: 8px 13px;
+  background: #080d11ed;
+  color: #e4e0d4;
+  box-shadow: 0 6px 20px #000a;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.interaction-prompt kbd {
+  min-width: 24px;
+  border-color: #d5aa4b;
+  background: #d5aa4b;
+  color: #17140e;
+  font-weight: 900;
+}
+
+.game-overlay {
+  z-index: 4;
+}
+
+@media (max-width: 600px) {
+  .minimap {
+    top: 7px;
+    right: 7px;
+    width: 164px;
+    padding: 6px;
+  }
+
+  .minimap-heading {
+    font-size: 0.49rem;
+  }
+
+  .minimap-heading strong {
+    font-size: 0.46rem;
+  }
+
+  .minimap-legend {
+    font-size: 0.42rem;
+  }
+
+  .interaction-prompt {
+    bottom: 7px;
+    max-width: calc(100% - 16px);
+    gap: 7px;
+    padding: 7px 9px;
+    font-size: 0.63rem;
+  }
+}

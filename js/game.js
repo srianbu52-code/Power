@@ -2,6 +2,8 @@
 
 const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
+const mapCanvas = document.querySelector("#map-canvas");
+const mapContext = mapCanvas.getContext("2d");
 const menuScreen = document.querySelector("#menu-screen");
 const gameScreen = document.querySelector("#game-screen");
 const menuMain = document.querySelector("#menu-main");
@@ -9,6 +11,9 @@ const howPanel = document.querySelector("#how-panel");
 const selectPanel = document.querySelector("#select-panel");
 const overlay = document.querySelector("#game-overlay");
 const overlayMessage = document.querySelector("#overlay-message");
+const interactionPrompt = document.querySelector("#interaction-prompt");
+const interactionMessage = document.querySelector("#interaction-message");
+const generatorCount = document.querySelector("#generator-count");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
 const selectedSurvivorLabel = document.querySelector("#selected-survivor-label");
@@ -16,6 +21,9 @@ const survivorAvatar = document.querySelector("#survivor-avatar");
 
 if (!context) {
   throw new Error("This browser does not support the HTML5 Canvas 2D context.");
+}
+if (!mapContext) {
+  throw new Error("This browser does not support the station map canvas.");
 }
 
 const darknessCanvas = document.createElement("canvas");
@@ -73,17 +81,20 @@ const obstacles = [
   { x: 76, y: 164, width: 54, height: 34, kind: "cabinet" },
   { x: 852, y: 162, width: 46, height: 34, kind: "cabinet" },
   { x: 354, y: 50, width: 46, height: 36, kind: "panel" },
-  { x: 560, y: 50, width: 48, height: 38, kind: "generator" },
   { x: 354, y: 244, width: 48, height: 52, kind: "crate" },
-  { x: 558, y: 244, width: 48, height: 52, kind: "generator" },
   { x: 82, y: 376, width: 52, height: 48, kind: "crate" },
   { x: 226, y: 458, width: 50, height: 38, kind: "cabinet" },
   { x: 684, y: 458, width: 50, height: 38, kind: "cabinet" },
-  { x: 836, y: 366, width: 52, height: 48, kind: "generator" },
   { x: 366, y: 446, width: 44, height: 42, kind: "crate" },
   { x: 550, y: 446, width: 44, height: 42, kind: "crate" },
 ];
-const solidObjects = wallSegments.concat(obstacles);
+const generators = [
+  { id: "01", x: 560, y: 50, width: 48, height: 38, repaired: false },
+  { id: "02", x: 558, y: 244, width: 48, height: 52, repaired: false },
+  { id: "03", x: 836, y: 366, width: 52, height: 48, repaired: false },
+];
+const GENERATOR_INTERACTION_RADIUS = 72;
+const solidObjects = wallSegments.concat(obstacles, generators);
 
 let collected = 0;
 let elapsed = 0;
@@ -215,6 +226,61 @@ function drawMachine(obstacle) {
   context.fillRect(x + width - 7, y + 4, 3, 3);
 }
 
+function drawGenerator(generator) {
+  const { x, y, width, height, id, repaired } = generator;
+  const statusColor = repaired ? "#77d89a" : "#ef6049";
+  context.save();
+
+  if (repaired) {
+    const glow = context.createRadialGradient(x + width / 2, y + height / 2, 2, x + width / 2, y + height / 2, 58);
+    glow.addColorStop(0, "#77d89a45");
+    glow.addColorStop(1, "#77d89a00");
+    context.fillStyle = glow;
+    context.fillRect(x - 58, y - 58, width + 116, height + 116);
+  }
+
+  context.fillStyle = "#080c0e";
+  context.fillRect(x + 3, y + 5, width, height);
+  context.fillStyle = repaired ? "#35463f" : "#3b4140";
+  context.fillRect(x, y, width, height);
+  context.strokeStyle = repaired ? "#83ad8e" : "#9b6b4c";
+  context.lineWidth = 2;
+  context.strokeRect(x + 1, y + 1, width - 2, height - 2);
+
+  context.fillStyle = "#171e20";
+  context.fillRect(x + 6, y + 6, width - 12, height - 12);
+  context.fillStyle = "#242d2e";
+  for (let coilX = x + 10; coilX < x + width - 8; coilX += 6) {
+    context.fillRect(coilX, y + 9, 3, height - 18);
+  }
+  context.fillStyle = statusColor;
+  context.shadowColor = statusColor;
+  context.shadowBlur = repaired ? 9 : 12;
+  context.beginPath();
+  context.arc(x + width - 9, y + 9, 3, 0, Math.PI * 2);
+  context.fill();
+  context.shadowBlur = 0;
+
+  context.fillStyle = "#151a1b";
+  context.fillRect(x + 5, y + height - 7, width - 10, 4);
+  context.fillStyle = "#d1a342";
+  context.font = "700 6px Segoe UI, sans-serif";
+  context.fillText(`GEN-${id}`, x + 6, y + height - 2);
+
+  if (!repaired && Math.sin(elapsed * 11 + Number(id)) > 0.3) {
+    context.strokeStyle = "#ffb45c";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.moveTo(x + width - 3, y + height / 2);
+    context.lineTo(x + width + 2, y + height / 2 - 4);
+    context.lineTo(x + width + 5, y + height / 2 + 1);
+    context.lineTo(x + width + 9, y + height / 2 - 3);
+    context.stroke();
+  }
+
+  context.restore();
+}
+
 function drawRoomLabel(x, y, name, code) {
   context.fillStyle = "#090f11b8";
   context.fillRect(x, y, 112, 25);
@@ -251,6 +317,7 @@ function drawRoom() {
 
   wallSegments.forEach(drawWall);
   obstacles.forEach(drawMachine);
+  generators.forEach(drawGenerator);
 
   drawDoorMarks(310, 90, 16, 56, true);
   drawDoorMarks(310, 348, 16, 62, true);
@@ -400,6 +467,7 @@ function draw() {
   batteries.filter((battery) => !battery.collected).forEach(drawBattery);
   drawPlayer();
   drawDarkness();
+  drawMinimap();
 }
 
 function eraseLight(x, y, radius, strength) {
@@ -422,7 +490,8 @@ function drawDarkness() {
   darknessContext.globalCompositeOperation = "destination-out";
   eraseLight(player.x, player.y, 96, 1);
 
-  const beamRadius = 196 + Math.sin(elapsed * 17) * 3;
+  const repairedCount = generators.filter((generator) => generator.repaired).length;
+  const beamRadius = 196 + repairedCount * 22 + Math.sin(elapsed * 17) * 3;
   const facingAngle = Math.atan2(player.facingY, player.facingX) + Math.PI / 2;
   darknessContext.save();
   darknessContext.translate(player.x, player.y);
@@ -442,6 +511,66 @@ function drawDarkness() {
   context.drawImage(darknessCanvas, 0, 0);
 }
 
+function drawMinimap() {
+  const width = mapCanvas.width;
+  const height = mapCanvas.height;
+  const mapArea = { x: 8, y: 8, width: width - 16, height: height - 16 };
+  const scaleX = mapArea.width / WIDTH;
+  const scaleY = mapArea.height / HEIGHT;
+  const mapX = (x) => mapArea.x + x * scaleX;
+  const mapY = (y) => mapArea.y + y * scaleY;
+
+  mapContext.clearRect(0, 0, width, height);
+  mapContext.fillStyle = "#11191b";
+  mapContext.fillRect(0, 0, width, height);
+  mapContext.fillStyle = "#263033";
+  mapContext.fillRect(mapX(26), mapY(34), 278 * scaleX, 220 * scaleY);
+  mapContext.fillRect(mapX(656), mapY(34), 278 * scaleX, 220 * scaleY);
+  mapContext.fillRect(mapX(26), mapY(280), 278 * scaleX, 236 * scaleY);
+  mapContext.fillRect(mapX(656), mapY(280), 278 * scaleX, 236 * scaleY);
+  mapContext.fillStyle = "#20292c";
+  mapContext.fillRect(mapX(332), mapY(34), 280 * scaleX, 158 * scaleY);
+  mapContext.fillRect(mapX(332), mapY(364), 280 * scaleX, 152 * scaleY);
+  mapContext.fillStyle = "#182124";
+  mapContext.fillRect(mapX(332), mapY(222), 280 * scaleX, 110 * scaleY);
+
+  mapContext.fillStyle = "#566164";
+  wallSegments.forEach((wall) => {
+    mapContext.fillRect(mapX(wall.x), mapY(wall.y), Math.max(2, wall.width * scaleX), Math.max(2, wall.height * scaleY));
+  });
+  mapContext.fillStyle = "#3c4849";
+  obstacles.forEach((obstacle) => {
+    mapContext.fillRect(mapX(obstacle.x), mapY(obstacle.y), obstacle.width * scaleX, obstacle.height * scaleY);
+  });
+
+  generators.forEach((generator, index) => {
+    const x = mapX(generator.x + generator.width / 2);
+    const y = mapY(generator.y + generator.height / 2);
+    mapContext.beginPath();
+    mapContext.arc(x, y, 5, 0, Math.PI * 2);
+    mapContext.fillStyle = generator.repaired ? "#75d89a" : "#e65c49";
+    mapContext.fill();
+    mapContext.strokeStyle = "#f3eee1";
+    mapContext.lineWidth = 1;
+    mapContext.stroke();
+    mapContext.fillStyle = "#111619";
+    mapContext.font = "700 6px Segoe UI, sans-serif";
+    mapContext.textAlign = "center";
+    mapContext.textBaseline = "middle";
+    mapContext.fillText(String(index + 1), x, y);
+  });
+
+  const playerX = mapX(player.x);
+  const playerY = mapY(player.y);
+  mapContext.beginPath();
+  mapContext.arc(playerX, playerY, 3.5, 0, Math.PI * 2);
+  mapContext.fillStyle = playerColor;
+  mapContext.fill();
+  mapContext.strokeStyle = "#f0eee7";
+  mapContext.lineWidth = 1;
+  mapContext.stroke();
+}
+
 function approach(current, target, amount) {
   if (current < target) return Math.min(current + amount, target);
   return Math.max(current - amount, target);
@@ -455,6 +584,46 @@ function collidesWithWorld(x, y) {
     const distanceY = y - closestY;
     return distanceX * distanceX + distanceY * distanceY < player.radius * player.radius;
   });
+}
+
+function getNearbyGenerator() {
+  let nearest = null;
+  let nearestDistance = GENERATOR_INTERACTION_RADIUS;
+  generators.forEach((generator) => {
+    if (generator.repaired) return;
+    const distance = Math.hypot(
+      player.x - (generator.x + generator.width / 2),
+      player.y - (generator.y + generator.height / 2),
+    );
+    if (distance <= nearestDistance) {
+      nearest = generator;
+      nearestDistance = distance;
+    }
+  });
+  return nearest;
+}
+
+function updateInteractionPrompt() {
+  const generator = running ? getNearbyGenerator() : null;
+  interactionPrompt.hidden = !generator;
+  if (generator) {
+    const message = `REPAIR GENERATOR ${generator.id}`;
+    if (interactionMessage.textContent !== message) {
+      interactionMessage.textContent = message;
+    }
+  }
+}
+
+function interactWithNearestGenerator() {
+  if (!running) return;
+  const generator = getNearbyGenerator();
+  if (!generator) return;
+
+  generator.repaired = true;
+  const repairedCount = generators.filter((site) => site.repaired).length;
+  generatorCount.textContent = `${repairedCount} / ${generators.length} ONLINE`;
+  updateInteractionPrompt();
+  draw();
 }
 
 function update(delta) {
@@ -510,6 +679,7 @@ function update(delta) {
     }
   });
 
+  updateInteractionPrompt();
   elapsed += delta;
   timeCount.textContent = formatTime(elapsed);
 
@@ -548,7 +718,9 @@ function resetGame() {
   player.facingY = 1;
   player.walkTime = 0;
   batteries.forEach((battery) => { battery.collected = false; });
+  generators.forEach((generator) => { generator.repaired = false; });
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
+  generatorCount.textContent = `0 / ${generators.length} ONLINE`;
   timeCount.textContent = "00:00";
 }
 
@@ -573,6 +745,7 @@ function showMenuPanel(panel) {
 function returnToMenu() {
   running = false;
   keys.clear();
+  interactionPrompt.hidden = true;
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   animationFrameId = 0;
   gameScreen.hidden = true;
@@ -620,6 +793,11 @@ document.addEventListener("keydown", (event) => {
 
   if (gameScreen.hidden) return;
   const key = event.key.toLowerCase();
+  if (key === "e") {
+    event.preventDefault();
+    if (!event.repeat) interactWithNearestGenerator();
+    return;
+  }
   if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
     event.preventDefault();
   }
