@@ -30,6 +30,7 @@ const overlayTitle = document.querySelector("#overlay-title");
 const restartButton = document.querySelector("#restart-button");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
+const scoreCount = document.querySelector("#score-count");
 const selectedSurvivorLabel = document.querySelector("#selected-survivor-label");
 const survivorAvatar = document.querySelector("#survivor-avatar");
 
@@ -60,6 +61,9 @@ const ENEMY_DETECTION_RADIUS = 300;
 const MAX_HEALTH = 100;
 const ENEMY_DAMAGE = 25;
 const INVULNERABILITY_DURATION = 1.35;
+const SURVIVAL_POINTS_PER_SECOND = 10;
+const GENERATOR_REPAIR_SCORE = 250;
+const SUCCESSFUL_SURVIVAL_BONUS = 1000;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -155,6 +159,7 @@ const repairParticles = [];
 
 let collected = 0;
 let elapsed = 0;
+let score = 0;
 let running = false;
 let previousFrame = 0;
 let animationFrameId = 0;
@@ -926,6 +931,11 @@ function updateHealthHud() {
   }
 }
 
+function addScore(points) {
+  score += points;
+  scoreCount.textContent = String(score);
+}
+
 function handleEnemyContact() {
   if (player.health <= 0 || player.invulnerabilityRemaining > 0) return;
   const attacker = enemies.find((enemy) => enemy.state === "hunt"
@@ -942,7 +952,7 @@ function handleEnemyContact() {
     keys.clear();
     overlayEyebrow.textContent = "Survivor down";
     overlayTitle.textContent = "Caught in the dark";
-    overlayMessage.textContent = "The hostiles overwhelmed you. Try again and keep them in your light.";
+    overlayMessage.textContent = `You survived ${formatTime(elapsed)} and scored ${score}. The hostiles overwhelmed you; keep them out of your light and try again.`;
     restartButton.textContent = "Try again";
     threatAlert.hidden = true;
     interactionPrompt.hidden = true;
@@ -996,6 +1006,7 @@ function cancelGeneratorRepair() {
 function completeGeneratorRepair(generator) {
   generator.repaired = true;
   generator.pulse = 1.25;
+  addScore(GENERATOR_REPAIR_SCORE);
   repairTarget = null;
   repairProgress = 0;
   const repairedCount = generators.filter((site) => site.repaired).length;
@@ -1019,7 +1030,7 @@ function completeGeneratorRepair(generator) {
     });
   }
 
-  showInteractionNotice(`GENERATOR ${generator.id} ONLINE`, 1.8, "complete", 1);
+  showInteractionNotice(`GENERATOR ${generator.id} ONLINE / +${GENERATOR_REPAIR_SCORE} SCORE`, 1.8, "complete", 1);
 }
 
 function updateInteractionPrompt(delta) {
@@ -1147,14 +1158,18 @@ function update(delta) {
   });
   updateRepairParticles(delta);
   updateInteractionPrompt(delta);
+  const previousSurvivalSeconds = Math.floor(elapsed);
   elapsed += delta;
+  const survivedSeconds = Math.floor(elapsed) - previousSurvivalSeconds;
+  if (survivedSeconds > 0) addScore(survivedSeconds * SURVIVAL_POINTS_PER_SECOND);
   timeCount.textContent = formatTime(elapsed);
 
   if (collected === BATTERY_TOTAL) {
+    addScore(SUCCESSFUL_SURVIVAL_BONUS);
     running = false;
     overlayEyebrow.textContent = "Grid restored";
     overlayTitle.textContent = "Power restored!";
-    overlayMessage.textContent = `You found every battery in ${formatTime(elapsed)}.`;
+    overlayMessage.textContent = `Grid restored after ${formatTime(elapsed)}. Survival bonus: +${SUCCESSFUL_SURVIVAL_BONUS}. Final score: ${score}.`;
     restartButton.textContent = "Play again";
     overlay.hidden = false;
   }
@@ -1180,6 +1195,7 @@ function frame(timestamp) {
 function resetGame() {
   collected = 0;
   elapsed = 0;
+  score = 0;
   player.x = WIDTH / 2;
   player.y = HEIGHT / 2;
   player.velocityX = 0;
@@ -1212,6 +1228,7 @@ function resetGame() {
   interactionNotice = "";
   interactionNoticeRemaining = 0;
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
+  scoreCount.textContent = "0";
   generatorCount.textContent = `0 / ${generators.length} ONLINE`;
   repairProgressFill.style.width = "0%";
   threatAlert.hidden = true;
