@@ -20,6 +20,14 @@ const threatAlert = document.querySelector("#threat-alert");
 const threatTitle = document.querySelector("#threat-title");
 const threatDirection = document.querySelector("#threat-direction");
 const threatMeterFill = document.querySelector("#threat-meter-fill");
+const healthHud = document.querySelector("#health-hud");
+const healthValue = document.querySelector("#health-value");
+const healthTrack = document.querySelector("#health-track");
+const healthFill = document.querySelector("#health-fill");
+const protectionStatus = document.querySelector("#protection-status");
+const overlayEyebrow = document.querySelector("#overlay-eyebrow");
+const overlayTitle = document.querySelector("#overlay-title");
+const restartButton = document.querySelector("#restart-button");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
 const selectedSurvivorLabel = document.querySelector("#selected-survivor-label");
@@ -49,6 +57,9 @@ const PLAYER_FRICTION = 1200;
 const ARENA_INSET = 8;
 const REPAIR_DURATION = 2.2;
 const ENEMY_DETECTION_RADIUS = 300;
+const MAX_HEALTH = 100;
+const ENEMY_DAMAGE = 25;
+const INVULNERABILITY_DURATION = 1.35;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -59,6 +70,9 @@ const player = {
   facingX: 0,
   facingY: 1,
   walkTime: 0,
+  health: MAX_HEALTH,
+  invulnerabilityRemaining: 0,
+  damageFlashRemaining: 0,
 };
 const batteries = [
   { x: 120, y: 120, collected: false },
@@ -465,6 +479,9 @@ function drawPlayer() {
   context.translate(player.x, player.y);
   context.rotate(facingAngle);
   context.scale(1.25, 1.25);
+  if (player.invulnerabilityRemaining > 0 && Math.floor(elapsed * 18) % 2 === 0) {
+    context.globalAlpha = 0.45;
+  }
   context.shadowColor = playerColor;
   context.shadowBlur = 12;
 
@@ -595,7 +612,28 @@ function draw() {
   drawPlayer();
   drawDarkness();
   drawEnemyEyes();
+  drawDamageEffects();
   drawMinimap();
+}
+
+function drawDamageEffects() {
+  if (player.damageFlashRemaining > 0) {
+    const alpha = 0.18 * (player.damageFlashRemaining / 0.28);
+    context.fillStyle = `rgba(180, 34, 28, ${alpha})`;
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+
+  if (player.invulnerabilityRemaining > 0) {
+    context.save();
+    context.strokeStyle = `rgba(117, 217, 207, ${0.5 + Math.sin(elapsed * 18) * 0.18})`;
+    context.lineWidth = 2;
+    context.setLineDash([5, 4]);
+    context.lineDashOffset = -elapsed * 24;
+    context.beginPath();
+    context.arc(player.x, player.y, player.radius + 6, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
 }
 
 function eraseLight(x, y, radius, strength) {
@@ -757,7 +795,7 @@ function hasLineOfSight(startX, startY, endX, endY) {
 function isEnemyIlluminated(enemy) {
   const offsetX = enemy.x - player.x;
   const offsetY = enemy.y - player.y;
-  if (Math.hypot(offsetX, offsetY) < 88) return true;
+  if (Math.hypot(offsetX, offsetY) < 33) return true;
 
   const forward = offsetX * player.facingX + offsetY * player.facingY;
   const lateral = Math.abs(offsetX * player.facingY - offsetY * player.facingX);
@@ -778,7 +816,12 @@ function updateEnemies(delta) {
     let targetY;
     let speed;
 
-    if (illuminated && distanceToPlayer < 165) {
+    if (canSeePlayer && distanceToPlayer <= player.radius + enemy.radius + 8) {
+      enemy.state = "hunt";
+      targetX = player.x;
+      targetY = player.y;
+      speed = 92;
+    } else if (illuminated && distanceToPlayer < 165) {
       enemy.state = "flee";
       const directionX = (enemy.x - player.x) / (distanceToPlayer || 1);
       const directionY = (enemy.y - player.y) / (distanceToPlayer || 1);
@@ -862,6 +905,49 @@ function updateThreatAlert() {
   threatMeterFill.style.width = `${Math.max(0, 100 - (nearest.distance / ENEMY_DETECTION_RADIUS) * 100)}%`;
   threatAlert.classList.toggle("critical", nearest.distance < 110);
   threatAlert.hidden = false;
+}
+
+function updateHealthHud() {
+  const health = Math.round(player.health);
+  const healthLabel = `${health}%`;
+  if (healthValue.textContent !== healthLabel) healthValue.textContent = healthLabel;
+  if (healthFill.style.width !== healthLabel) healthFill.style.width = healthLabel;
+  if (healthTrack.getAttribute("aria-valuenow") !== String(health)) {
+    healthTrack.setAttribute("aria-valuenow", String(health));
+  }
+  healthHud.classList.toggle("warning", health <= 50 && health > 25);
+  healthHud.classList.toggle("low", health <= 25);
+  healthHud.classList.toggle("protected", player.invulnerabilityRemaining > 0);
+
+  protectionStatus.hidden = player.invulnerabilityRemaining <= 0;
+  if (!protectionStatus.hidden) {
+    const protectionLabel = `DAMAGE BUFFER ${player.invulnerabilityRemaining.toFixed(1)}s`;
+    if (protectionStatus.textContent !== protectionLabel) protectionStatus.textContent = protectionLabel;
+  }
+}
+
+function handleEnemyContact() {
+  if (player.health <= 0 || player.invulnerabilityRemaining > 0) return;
+  const attacker = enemies.find((enemy) => enemy.state === "hunt"
+    && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= player.radius + enemy.radius + 1.5);
+  if (!attacker) return;
+
+  player.health = Math.max(0, player.health - ENEMY_DAMAGE);
+  player.invulnerabilityRemaining = INVULNERABILITY_DURATION;
+  player.damageFlashRemaining = 0.28;
+  updateHealthHud();
+
+  if (player.health === 0) {
+    running = false;
+    keys.clear();
+    overlayEyebrow.textContent = "Survivor down";
+    overlayTitle.textContent = "Caught in the dark";
+    overlayMessage.textContent = "The hostiles overwhelmed you. Try again and keep them in your light.";
+    restartButton.textContent = "Try again";
+    threatAlert.hidden = true;
+    interactionPrompt.hidden = true;
+    overlay.hidden = false;
+  }
 }
 
 function getNearbyGenerator() {
@@ -995,6 +1081,10 @@ function updateRepairParticles(delta) {
 }
 
 function update(delta) {
+  player.invulnerabilityRemaining = Math.max(0, player.invulnerabilityRemaining - delta);
+  player.damageFlashRemaining = Math.max(0, player.damageFlashRemaining - delta);
+  updateHealthHud();
+
   let horizontal = 0;
   let vertical = 0;
   if (keys.has("arrowleft") || keys.has("a")) horizontal -= 1;
@@ -1037,6 +1127,8 @@ function update(delta) {
 
   updateEnemies(delta);
   updateThreatAlert();
+  handleEnemyContact();
+  if (player.health <= 0) return;
 
   if (Math.hypot(player.velocityX, player.velocityY) > 5) {
     player.walkTime += delta * 11;
@@ -1060,7 +1152,10 @@ function update(delta) {
 
   if (collected === BATTERY_TOTAL) {
     running = false;
+    overlayEyebrow.textContent = "Grid restored";
+    overlayTitle.textContent = "Power restored!";
     overlayMessage.textContent = `You found every battery in ${formatTime(elapsed)}.`;
+    restartButton.textContent = "Play again";
     overlay.hidden = false;
   }
 }
@@ -1092,6 +1187,9 @@ function resetGame() {
   player.facingX = 0;
   player.facingY = 1;
   player.walkTime = 0;
+  player.health = MAX_HEALTH;
+  player.invulnerabilityRemaining = 0;
+  player.damageFlashRemaining = 0;
   batteries.forEach((battery) => { battery.collected = false; });
   generators.forEach((generator) => {
     generator.repaired = false;
@@ -1117,11 +1215,14 @@ function resetGame() {
   generatorCount.textContent = `0 / ${generators.length} ONLINE`;
   repairProgressFill.style.width = "0%";
   threatAlert.hidden = true;
+  healthHud.classList.remove("warning", "low", "protected");
+  protectionStatus.hidden = true;
+  updateHealthHud();
   timeCount.textContent = "00:00";
 }
 
 function startGame() {
-  if (collected === BATTERY_TOTAL) resetGame();
+  if (collected === BATTERY_TOTAL || player.health <= 0) resetGame();
   menuScreen.hidden = true;
   gameScreen.hidden = false;
   overlay.hidden = true;
@@ -1216,4 +1317,5 @@ window.addEventListener("blur", () => {
   cancelGeneratorRepair();
 });
 
+updateHealthHud();
 draw();

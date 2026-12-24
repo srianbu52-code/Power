@@ -85,7 +85,7 @@
               <div><span class="instruction-number">02</span><span class="instruction-key battery-key">+</span><span>Touch a glowing battery to collect it. You need <b>all five</b>.</span></div>
               <div><span class="instruction-number">03</span><span class="instruction-key">E</span><span>Approach a marked generator and <b>hold E</b> until the repair is complete.</span></div>
               <div><span class="instruction-number">04</span><span class="instruction-key light-key">◉</span><span>Your flashlight points where you last moved. Sweep the dark to find your way.</span></div>
-              <div><span class="instruction-number">05</span><span class="instruction-key danger-key">!</span><span>Keep threats in your light to make them back off.</span></div>
+              <div><span class="instruction-number">05</span><span class="instruction-key danger-key">!</span><span>Keep threats in your light to make them back off. Contact drains health; hits grant brief protection.</span></div>
             </div>
             <button class="menu-button back-button" data-menu-back type="button"><span aria-hidden="true">←</span> Back to menu</button>
           </div>
@@ -121,12 +121,19 @@
           <div class="game-stats" aria-live="polite">
             <p>Backup batteries <strong id="battery-count">0 / 5</strong></p>
             <p>Time <strong id="time-count">00:00</strong></p>
+            <div class="health-hud" id="health-hud">
+              <div class="health-heading"><span>HEALTH</span><strong id="health-value">100%</strong></div>
+              <div class="health-track" id="health-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                <span id="health-fill"></span>
+              </div>
+              <small id="protection-status" aria-hidden="true" hidden>TEMPORARY SHIELD</small>
+            </div>
             <button class="exit-button" id="menu-button" type="button">Main menu</button>
           </div>
         </header>
 
         <section class="game-frame" aria-label="Game area">
-          <canvas id="game-canvas" width="960" height="540" aria-label="Power Outage game. Use the arrow keys or WASD to move."></canvas>
+          <canvas id="game-canvas" width="960" height="540" aria-label="Power Outage game. Use the arrow keys or WASD to move, and avoid hostile enemies."></canvas>
           <aside class="minimap" aria-label="Station map and generator locations">
             <div class="minimap-heading"><span>STATION MAP</span><strong id="generator-count">0 / 3 ONLINE</strong></div>
             <canvas id="map-canvas" width="190" height="108" aria-label="Map showing your location and three generator sites"></canvas>
@@ -147,7 +154,7 @@
             <div class="repair-progress" aria-hidden="true"><span id="repair-progress-fill"></span></div>
           </div>
           <div class="game-overlay" id="game-overlay" hidden>
-            <p class="eyebrow">Grid restored</p>
+            <p class="eyebrow" id="overlay-eyebrow">Grid restored</p>
             <h2 id="overlay-title">Power restored!</h2>
             <p id="overlay-message"></p>
             <div class="overlay-actions">

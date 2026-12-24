@@ -786,6 +786,75 @@ button {
   font-size: 1.05rem;
 }
 
+.health-hud {
+  display: grid;
+  min-width: 132px;
+  gap: 5px;
+}
+
+.health-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #a7b3cd;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.health-heading strong {
+  display: inline;
+  margin: 0;
+  color: #8fd89f;
+  font-size: 0.72rem;
+}
+
+.health-track {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid #53605a;
+  background: #111716;
+}
+
+.health-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #5ca871, #9bd47f);
+  box-shadow: 0 0 8px #76c88266;
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.health-hud.low .health-heading strong {
+  color: #ef6049;
+}
+
+.health-hud.low .health-track span {
+  background: linear-gradient(90deg, #a43d35, #ef6049);
+  box-shadow: 0 0 8px #ef604966;
+}
+
+.health-hud.warning .health-heading strong {
+  color: #e6ba58;
+}
+
+.health-hud.warning .health-track span {
+  background: linear-gradient(90deg, #b37b37, #e6ba58);
+}
+
+.health-hud.protected .health-track {
+  border-color: #75d9cf;
+  box-shadow: 0 0 8px #75d9cf66;
+}
+
+.health-hud small {
+  color: #75d9cf;
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: right;
+}
+
 .exit-button {
   min-height: 38px;
   border: 1px solid #48505a;
@@ -967,6 +1036,10 @@ kbd {
     width: 100%;
     align-items: center;
     justify-content: space-between;
+  }
+
+  .health-hud {
+    width: 100%;
   }
 
   .game-stats strong {
