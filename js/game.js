@@ -83,6 +83,11 @@ const GENERATOR_REPAIR_SCORE = 250;
 const SUCCESSFUL_SURVIVAL_BONUS = 1000;
 const LEVEL_ONE_DETECTION_RADIUS = 80;
 const LEVEL_TWO_DETECTION_RADIUS = 220;
+const LEVEL_TWO_PATROL_SPEED_LIT = 42;
+const LEVEL_TWO_PATROL_SPEED_DARK = 58;
+const LEVEL_TWO_CHASE_SPEED = 116;
+const LEVEL_TWO_LAST_SEEN_SECONDS = 1.8;
+const LEVEL_TWO_PURSUIT_LEAD_SECONDS = 0.18;
 const LEVEL_TWO_HAZARD_WARNING_SECONDS = 2.5;
 const LEVEL_TWO_HAZARD_ACTIVE_SECONDS = 3;
 const LEVEL_TWO_HAZARD_REST_SECONDS = 2.5;
@@ -188,16 +193,19 @@ const levelTwoEnemies = [
   {
     id: "01", x: 300, y: 120, spawnX: 300, spawnY: 120, radius: 14,
     velocityX: 0, velocityY: 0, facingX: 1, facingY: 0, walkPhase: 0, state: "patrol",
+    lastSeenX: 300, lastSeenY: 120, chaseMemoryRemaining: 0,
     route: [{ x: 300, y: 120 }, { x: 370, y: 120 }, { x: 370, y: 180 }, { x: 300, y: 180 }], waypointIndex: 0,
   },
   {
     id: "02", x: 640, y: 250, spawnX: 640, spawnY: 250, radius: 14,
     velocityX: 0, velocityY: 0, facingX: 1, facingY: 0, walkPhase: 0, state: "patrol",
+    lastSeenX: 640, lastSeenY: 250, chaseMemoryRemaining: 0,
     route: [{ x: 640, y: 250 }, { x: 790, y: 250 }, { x: 790, y: 300 }, { x: 640, y: 300 }], waypointIndex: 0,
   },
   {
     id: "03", x: 1020, y: 450, spawnX: 1020, spawnY: 450, radius: 14,
     velocityX: 0, velocityY: 0, facingX: -1, facingY: 0, walkPhase: 0, state: "patrol",
+    lastSeenX: 1020, lastSeenY: 450, chaseMemoryRemaining: 0,
     route: [{ x: 1020, y: 450 }, { x: 1190, y: 450 }, { x: 1190, y: 490 }, { x: 1020, y: 490 }], waypointIndex: 0,
   },
 ];
@@ -1172,6 +1180,22 @@ function updateEnemies(delta) {
       : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
     const canSeePlayer = distanceToPlayer < detectionRadius
       && hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+    if (levelTwoMode) {
+      if (inDarkness && canSeePlayer) {
+        enemy.lastSeenX = player.x;
+        enemy.lastSeenY = player.y;
+        enemy.chaseMemoryRemaining = LEVEL_TWO_LAST_SEEN_SECONDS;
+      } else {
+        enemy.chaseMemoryRemaining = Math.max(0, enemy.chaseMemoryRemaining - delta);
+      }
+    }
+
+    let hasLastSeenTarget = levelTwoMode && inDarkness && enemy.chaseMemoryRemaining > 0;
+    if (hasLastSeenTarget && Math.hypot(enemy.lastSeenX - enemy.x, enemy.lastSeenY - enemy.y) < 18) {
+      enemy.chaseMemoryRemaining = 0;
+      hasLastSeenTarget = false;
+    }
+
     let targetX;
     let targetY;
     let speed;
@@ -1180,7 +1204,7 @@ function updateEnemies(delta) {
       enemy.state = "hunt";
       targetX = player.x;
       targetY = player.y;
-      speed = 92;
+      speed = levelTwoMode ? LEVEL_TWO_CHASE_SPEED : 92;
     } else if (illuminated && distanceToPlayer < 165) {
       enemy.state = "flee";
       const directionX = (enemy.x - player.x) / (distanceToPlayer || 1);
@@ -1192,7 +1216,24 @@ function updateEnemies(delta) {
       enemy.state = "hunt";
       targetX = player.x;
       targetY = player.y;
-      speed = tutorialMode ? 56 : levelTwoMode ? 76 : 92;
+      if (levelTwoMode) {
+        const predictedX = Math.max(ARENA_INSET + enemy.radius,
+          Math.min(WIDTH - ARENA_INSET - enemy.radius, player.x + player.velocityX * LEVEL_TWO_PURSUIT_LEAD_SECONDS));
+        const predictedY = Math.max(ARENA_INSET + enemy.radius,
+          Math.min(HEIGHT - ARENA_INSET - enemy.radius, player.y + player.velocityY * LEVEL_TWO_PURSUIT_LEAD_SECONDS));
+        if (hasLineOfSight(enemy.x, enemy.y, predictedX, predictedY)) {
+          targetX = predictedX;
+          targetY = predictedY;
+        }
+        speed = LEVEL_TWO_CHASE_SPEED;
+      } else {
+        speed = tutorialMode ? 56 : 92;
+      }
+    } else if (hasLastSeenTarget) {
+      enemy.state = "hunt";
+      targetX = enemy.lastSeenX;
+      targetY = enemy.lastSeenY;
+      speed = LEVEL_TWO_CHASE_SPEED * 0.88;
     } else {
       enemy.state = "patrol";
       const waypoint = enemy.route[enemy.waypointIndex];
@@ -1204,7 +1245,9 @@ function updateEnemies(delta) {
       targetY = nextWaypoint.y;
       speed = tutorialMode
         ? (inDarkness ? 30 : 18)
-        : levelTwoMode ? (inDarkness ? 36 : 24) : (inDarkness ? 42 : 24);
+        : levelTwoMode
+          ? (inDarkness ? LEVEL_TWO_PATROL_SPEED_DARK : LEVEL_TWO_PATROL_SPEED_LIT)
+          : (inDarkness ? 42 : 24);
     }
 
     const directionX = targetX - enemy.x;
@@ -1676,6 +1719,11 @@ function resetGame() {
     enemy.walkPhase = 0;
     enemy.state = "patrol";
     enemy.waypointIndex = 0;
+  });
+  levelTwoEnemies.forEach((enemy) => {
+    enemy.lastSeenX = enemy.spawnX;
+    enemy.lastSeenY = enemy.spawnY;
+    enemy.chaseMemoryRemaining = 0;
   });
   repairParticles.length = 0;
   repairTarget = null;
