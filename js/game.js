@@ -16,6 +16,7 @@ const interactionMessage = document.querySelector("#interaction-message");
 const interactionPercent = document.querySelector("#interaction-percent");
 const repairProgressFill = document.querySelector("#repair-progress-fill");
 const generatorCount = document.querySelector("#generator-count");
+const threatAlert = document.querySelector("#threat-alert");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
 const selectedSurvivorLabel = document.querySelector("#selected-survivor-label");
@@ -95,6 +96,40 @@ const generators = [
   { id: "01", x: 560, y: 50, width: 48, height: 38, repaired: false, pulse: 0 },
   { id: "02", x: 558, y: 244, width: 48, height: 52, repaired: false, pulse: 0 },
   { id: "03", x: 836, y: 366, width: 52, height: 48, repaired: false, pulse: 0 },
+];
+const enemies = [
+  {
+    id: "01",
+    x: 170,
+    y: 100,
+    spawnX: 170,
+    spawnY: 100,
+    radius: 14,
+    velocityX: 0,
+    velocityY: 0,
+    facingX: 1,
+    facingY: 0,
+    walkPhase: 0,
+    state: "patrol",
+    route: [{ x: 250, y: 110 }, { x: 250, y: 220 }, { x: 150, y: 220 }, { x: 170, y: 100 }],
+    waypointIndex: 0,
+  },
+  {
+    id: "02",
+    x: 720,
+    y: 320,
+    spawnX: 720,
+    spawnY: 320,
+    radius: 14,
+    velocityX: 0,
+    velocityY: 0,
+    facingX: -1,
+    facingY: 0,
+    walkPhase: 0,
+    state: "patrol",
+    route: [{ x: 800, y: 320 }, { x: 800, y: 350 }, { x: 720, y: 350 }, { x: 710, y: 320 }],
+    waypointIndex: 0,
+  },
 ];
 const GENERATOR_INTERACTION_RADIUS = 72;
 const solidObjects = wallSegments.concat(obstacles, generators);
@@ -485,12 +520,77 @@ function drawPlayer() {
   context.restore();
 }
 
+function drawEnemy(enemy) {
+  const facingAngle = Math.atan2(enemy.facingY, enemy.facingX) + Math.PI / 2;
+  const bob = Math.sin(enemy.walkPhase) * 1.5;
+  context.save();
+  context.translate(enemy.x, enemy.y + bob);
+  context.rotate(facingAngle);
+  context.fillStyle = "#05080bb0";
+  context.beginPath();
+  context.ellipse(0, 7, 11, 5, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = enemy.state === "hunt" ? "#202526" : "#292f30";
+  context.beginPath();
+  context.moveTo(-8, -5);
+  context.lineTo(-6, -11);
+  context.lineTo(0, -16);
+  context.lineTo(6, -11);
+  context.lineTo(8, -5);
+  context.lineTo(10, 8);
+  context.lineTo(5, 13);
+  context.lineTo(-5, 13);
+  context.lineTo(-10, 8);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#111719";
+  context.beginPath();
+  context.arc(0, -8, 7, Math.PI, Math.PI * 2);
+  context.lineTo(6, -4);
+  context.lineTo(-6, -4);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = enemy.state === "hunt" ? "#f05b4f" : "#a64039";
+  context.shadowColor = "#f05b4f";
+  context.shadowBlur = enemy.state === "hunt" ? 11 : 5;
+  context.beginPath();
+  context.arc(-2.5, -7, 1.4, 0, Math.PI * 2);
+  context.arc(2.5, -7, 1.4, 0, Math.PI * 2);
+  context.fill();
+  context.shadowBlur = 0;
+  context.restore();
+}
+
+function drawEnemyEyes() {
+  enemies.forEach((enemy) => {
+    const sideX = -enemy.facingY;
+    const sideY = enemy.facingX;
+    const forwardX = enemy.facingX * 5;
+    const forwardY = enemy.facingY * 5;
+    context.save();
+    context.globalAlpha = enemy.state === "hunt" ? 0.9 : 0.55;
+    context.fillStyle = "#ff574d";
+    context.shadowColor = "#f0443a";
+    context.shadowBlur = enemy.state === "hunt" ? 12 : 7;
+    context.beginPath();
+    context.arc(enemy.x + forwardX + sideX * 2.5, enemy.y + forwardY + sideY * 2.5, 1.7, 0, Math.PI * 2);
+    context.arc(enemy.x + forwardX - sideX * 2.5, enemy.y + forwardY - sideY * 2.5, 1.7, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  });
+}
+
 function draw() {
   drawRoom();
   batteries.filter((battery) => !battery.collected).forEach(drawBattery);
+  enemies.forEach(drawEnemy);
   drawRepairParticles();
   drawPlayer();
   drawDarkness();
+  drawEnemyEyes();
   drawMinimap();
 }
 
@@ -584,6 +684,22 @@ function drawMinimap() {
     mapContext.fillText(String(index + 1), x, y);
   });
 
+  enemies.forEach((enemy) => {
+    const x = mapX(enemy.x);
+    const y = mapY(enemy.y);
+    mapContext.beginPath();
+    mapContext.moveTo(x, y - 4);
+    mapContext.lineTo(x + 4, y);
+    mapContext.lineTo(x, y + 4);
+    mapContext.lineTo(x - 4, y);
+    mapContext.closePath();
+    mapContext.fillStyle = enemy.state === "hunt" ? "#ff5049" : enemy.state === "flee" ? "#e1b654" : "#a94740";
+    mapContext.fill();
+    mapContext.strokeStyle = "#1a1111";
+    mapContext.lineWidth = 1;
+    mapContext.stroke();
+  });
+
   const playerX = mapX(player.x);
   const playerY = mapY(player.y);
   mapContext.beginPath();
@@ -600,14 +716,123 @@ function approach(current, target, amount) {
   return Math.max(current - amount, target);
 }
 
-function collidesWithWorld(x, y) {
+function collidesWithWorld(x, y, radius) {
+  const collisionRadius = radius === undefined ? player.radius : radius;
   return solidObjects.some((object) => {
     const closestX = Math.max(object.x, Math.min(x, object.x + object.width));
     const closestY = Math.max(object.y, Math.min(y, object.y + object.height));
     const distanceX = x - closestX;
     const distanceY = y - closestY;
-    return distanceX * distanceX + distanceY * distanceY < player.radius * player.radius;
+    return distanceX * distanceX + distanceY * distanceY < collisionRadius * collisionRadius;
   });
+}
+
+function collidesWithEnemies(x, y, radius) {
+  return enemies.some((enemy) => Math.hypot(x - enemy.x, y - enemy.y) < radius + enemy.radius);
+}
+
+function canEnemyMove(enemy, x, y) {
+  if (collidesWithWorld(x, y, enemy.radius)) return false;
+  if (Math.hypot(x - player.x, y - player.y) < enemy.radius + player.radius) return false;
+  return !enemies.some((other) => other !== enemy
+    && Math.hypot(x - other.x, y - other.y) < enemy.radius + other.radius);
+}
+
+function hasLineOfSight(startX, startY, endX, endY) {
+  const distance = Math.hypot(endX - startX, endY - startY);
+  const steps = Math.ceil(distance / 8);
+  for (let step = 1; step < steps; step += 1) {
+    const progress = step / steps;
+    if (collidesWithWorld(startX + (endX - startX) * progress, startY + (endY - startY) * progress, 2)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function isEnemyIlluminated(enemy) {
+  const offsetX = enemy.x - player.x;
+  const offsetY = enemy.y - player.y;
+  if (Math.hypot(offsetX, offsetY) < 88) return true;
+
+  const forward = offsetX * player.facingX + offsetY * player.facingY;
+  const lateral = Math.abs(offsetX * player.facingY - offsetY * player.facingX);
+  if (forward > -60 && forward < 225 && lateral < 48 + Math.max(0, forward) * 0.3) return true;
+
+  return generators.some((generator) => generator.repaired
+    && Math.hypot(enemy.x - (generator.x + generator.width / 2), enemy.y - (generator.y + generator.height / 2)) < 100);
+}
+
+function updateEnemies(delta) {
+  enemies.forEach((enemy) => {
+    const distanceToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+    const illuminated = isEnemyIlluminated(enemy);
+    const inDarkness = !illuminated;
+    const canSeePlayer = distanceToPlayer < 270 && hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+    let targetX;
+    let targetY;
+    let speed;
+
+    if (illuminated && distanceToPlayer < 165) {
+      enemy.state = "flee";
+      const directionX = (enemy.x - player.x) / (distanceToPlayer || 1);
+      const directionY = (enemy.y - player.y) / (distanceToPlayer || 1);
+      targetX = enemy.x + directionX * 100;
+      targetY = enemy.y + directionY * 100;
+      speed = 72;
+    } else if (inDarkness && canSeePlayer) {
+      enemy.state = "hunt";
+      targetX = player.x;
+      targetY = player.y;
+      speed = 92;
+    } else {
+      enemy.state = "patrol";
+      const waypoint = enemy.route[enemy.waypointIndex];
+      if (Math.hypot(waypoint.x - enemy.x, waypoint.y - enemy.y) < 12) {
+        enemy.waypointIndex = (enemy.waypointIndex + 1) % enemy.route.length;
+      }
+      const nextWaypoint = enemy.route[enemy.waypointIndex];
+      targetX = nextWaypoint.x;
+      targetY = nextWaypoint.y;
+      speed = inDarkness ? 42 : 24;
+    }
+
+    const directionX = targetX - enemy.x;
+    const directionY = targetY - enemy.y;
+    const directionLength = Math.hypot(directionX, directionY) || 1;
+    if (directionLength > 1) {
+      enemy.facingX = directionX / directionLength;
+      enemy.facingY = directionY / directionLength;
+    }
+
+    const acceleration = enemy.state === "flee" ? 800 : enemy.state === "hunt" ? 420 : 220;
+    enemy.velocityX = approach(enemy.velocityX, (directionX / directionLength) * speed, acceleration * delta);
+    enemy.velocityY = approach(enemy.velocityY, (directionY / directionLength) * speed, acceleration * delta);
+
+    const nextX = enemy.x + enemy.velocityX * delta;
+    if (canEnemyMove(enemy, nextX, enemy.y)) {
+      enemy.x = nextX;
+    } else {
+      enemy.velocityX = 0;
+    }
+
+    const nextY = enemy.y + enemy.velocityY * delta;
+    if (canEnemyMove(enemy, enemy.x, nextY)) {
+      enemy.y = nextY;
+    } else {
+      enemy.velocityY = 0;
+    }
+
+    if (Math.hypot(enemy.velocityX, enemy.velocityY) > 2) {
+      enemy.walkPhase += delta * (enemy.state === "hunt" ? 12 : 7);
+    }
+  });
+}
+
+function updateThreatAlert() {
+  const closeHunter = enemies.some((enemy) => enemy.state === "hunt"
+    && Math.hypot(player.x - enemy.x, player.y - enemy.y) < 190);
+  threatAlert.hidden = !closeHunter;
 }
 
 function getNearbyGenerator() {
@@ -768,18 +993,21 @@ function update(delta) {
   const minY = ARENA_INSET + player.radius;
   const maxY = HEIGHT - ARENA_INSET - player.radius;
   const clampedX = Math.max(minX, Math.min(maxX, nextX));
-  if (!collidesWithWorld(clampedX, player.y)) {
+  if (!collidesWithWorld(clampedX, player.y) && !collidesWithEnemies(clampedX, player.y, player.radius)) {
     player.x = clampedX;
   } else {
     player.velocityX = 0;
   }
 
   const clampedY = Math.max(minY, Math.min(maxY, nextY));
-  if (!collidesWithWorld(player.x, clampedY)) {
+  if (!collidesWithWorld(player.x, clampedY) && !collidesWithEnemies(player.x, clampedY, player.radius)) {
     player.y = clampedY;
   } else {
     player.velocityY = 0;
   }
+
+  updateEnemies(delta);
+  updateThreatAlert();
 
   if (Math.hypot(player.velocityX, player.velocityY) > 5) {
     player.walkTime += delta * 11;
@@ -840,6 +1068,17 @@ function resetGame() {
     generator.repaired = false;
     generator.pulse = 0;
   });
+  enemies.forEach((enemy) => {
+    enemy.x = enemy.spawnX;
+    enemy.y = enemy.spawnY;
+    enemy.velocityX = 0;
+    enemy.velocityY = 0;
+    enemy.facingX = 0;
+    enemy.facingY = 1;
+    enemy.walkPhase = 0;
+    enemy.state = "patrol";
+    enemy.waypointIndex = 0;
+  });
   repairParticles.length = 0;
   repairTarget = null;
   repairProgress = 0;
@@ -848,6 +1087,7 @@ function resetGame() {
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
   generatorCount.textContent = `0 / ${generators.length} ONLINE`;
   repairProgressFill.style.width = "0%";
+  threatAlert.hidden = true;
   timeCount.textContent = "00:00";
 }
 
@@ -878,6 +1118,7 @@ function returnToMenu() {
   interactionNoticeRemaining = 0;
   interactionPrompt.hidden = true;
   interactionPrompt.classList.remove("repairing", "complete", "interrupted");
+  threatAlert.hidden = true;
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   animationFrameId = 0;
   gameScreen.hidden = true;

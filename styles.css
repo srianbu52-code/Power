@@ -649,6 +649,11 @@ button {
   color: #75d9cf;
 }
 
+.danger-key {
+  border-color: #ef604966;
+  color: #ef806a;
+}
+
 .instruction-list b {
   color: #e3dfd1;
 }
@@ -1060,6 +1065,38 @@ kbd {
   box-shadow: 0 0 6px #e45b48;
 }
 
+.enemy-marker {
+  background: #ff554d;
+  box-shadow: 0 0 6px #ff554d;
+}
+
+.threat-alert {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 14px;
+  border: 1px solid #d8584b99;
+  padding: 8px 11px;
+  background: #150d0de8;
+  color: #f08a76;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 5px 16px #0009;
+}
+
+.threat-alert span {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #d8584b;
+  color: #170d0b;
+}
+
 .interaction-prompt {
   position: absolute;
   z-index: 3;
@@ -1166,6 +1203,13 @@ kbd {
 
   .minimap-legend {
     font-size: 0.42rem;
+  }
+
+  .threat-alert {
+    top: 7px;
+    left: 7px;
+    padding: 6px 7px;
+    font-size: 0.52rem;
   }
 
   .interaction-prompt {
