@@ -83,7 +83,7 @@
             <div class="instruction-list">
               <div><span class="instruction-number">01</span><span class="instruction-key">W <small>▲</small></span><span>Move through the building with <b>WASD</b> or the arrow keys.</span></div>
               <div><span class="instruction-number">02</span><span class="instruction-key battery-key">+</span><span>Touch a glowing battery to collect it. You need <b>all five</b>.</span></div>
-              <div><span class="instruction-number">03</span><span class="instruction-key">E</span><span>Approach a marked generator and press <b>E</b> to repair it.</span></div>
+              <div><span class="instruction-number">03</span><span class="instruction-key">E</span><span>Approach a marked generator and <b>hold E</b> until the repair is complete.</span></div>
               <div><span class="instruction-number">04</span><span class="instruction-key light-key">◉</span><span>Your flashlight points where you last moved. Sweep the dark to find your way.</span></div>
             </div>
             <button class="menu-button back-button" data-menu-back type="button"><span aria-hidden="true">←</span> Back to menu</button>
@@ -132,7 +132,10 @@
             <div class="minimap-legend"><span><i class="you-marker"></i> YOU</span><span><i class="fault-marker"></i> GENERATORS 01-03</span></div>
           </aside>
           <div class="interaction-prompt" id="interaction-prompt" role="status" aria-live="polite" hidden>
-            <kbd>E</kbd><span id="interaction-message">Repair generator</span>
+            <div class="interaction-prompt-heading">
+              <kbd>E</kbd><span id="interaction-message">Hold E to repair generator</span><strong id="interaction-percent" aria-hidden="true">0%</strong>
+            </div>
+            <div class="repair-progress" aria-hidden="true"><span id="repair-progress-fill"></span></div>
           </div>
           <div class="game-overlay" id="game-overlay" hidden>
             <p class="eyebrow">Grid restored</p>
@@ -147,7 +150,7 @@
 
         <footer class="game-footer">
           <p>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
-          <p>Collect all 5 batteries <span aria-hidden="true">·</span> Repair generators <kbd>E</kbd></p>
+          <p>Collect all 5 batteries <span aria-hidden="true">·</span> Hold <kbd>E</kbd> to repair</p>
         </footer>
       </section>
     </main>

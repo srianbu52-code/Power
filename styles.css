@@ -1066,8 +1066,9 @@ kbd {
   bottom: 13px;
   left: 50%;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
   border: 1px solid #d5aa4b88;
   padding: 8px 13px;
   background: #080d11ed;
@@ -1078,8 +1079,24 @@ kbd {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+  width: min(340px, calc(100% - 24px));
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.interaction-prompt-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.interaction-prompt-heading span {
+  flex: 1;
+}
+
+.interaction-prompt-heading strong {
+  color: #d7b75f;
+  font-size: 0.65rem;
 }
 
 .interaction-prompt kbd {
@@ -1088,6 +1105,43 @@ kbd {
   background: #d5aa4b;
   color: #17140e;
   font-weight: 900;
+}
+
+.repair-progress {
+  height: 4px;
+  overflow: hidden;
+  background: #303638;
+}
+
+.repair-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #e5b64e;
+  box-shadow: 0 0 8px #e5b64e;
+  transition: width 90ms linear;
+}
+
+.interaction-prompt.repairing {
+  border-color: #e5b64e;
+  box-shadow: 0 0 18px #e5b64e36, 0 6px 20px #000a;
+}
+
+.interaction-prompt.complete {
+  border-color: #77d89a;
+  color: #c9f0d4;
+  box-shadow: 0 0 18px #77d89a3b, 0 6px 20px #000a;
+}
+
+.interaction-prompt.complete kbd,
+.interaction-prompt.complete .repair-progress span {
+  border-color: #77d89a;
+  background: #77d89a;
+  color: #102015;
+}
+
+.interaction-prompt.interrupted {
+  border-color: #ef6049;
 }
 
 .game-overlay {
@@ -1117,8 +1171,11 @@ kbd {
   .interaction-prompt {
     bottom: 7px;
     max-width: calc(100% - 16px);
-    gap: 7px;
     padding: 7px 9px;
     font-size: 0.63rem;
+  }
+
+  .interaction-prompt-heading {
+    gap: 7px;
   }
 }

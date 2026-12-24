@@ -13,6 +13,8 @@ const overlay = document.querySelector("#game-overlay");
 const overlayMessage = document.querySelector("#overlay-message");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionMessage = document.querySelector("#interaction-message");
+const interactionPercent = document.querySelector("#interaction-percent");
+const repairProgressFill = document.querySelector("#repair-progress-fill");
 const generatorCount = document.querySelector("#generator-count");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
@@ -41,6 +43,7 @@ const PLAYER_SPEED = 230;
 const PLAYER_ACCELERATION = 900;
 const PLAYER_FRICTION = 1200;
 const ARENA_INSET = 8;
+const REPAIR_DURATION = 2.2;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -89,12 +92,13 @@ const obstacles = [
   { x: 550, y: 446, width: 44, height: 42, kind: "crate" },
 ];
 const generators = [
-  { id: "01", x: 560, y: 50, width: 48, height: 38, repaired: false },
-  { id: "02", x: 558, y: 244, width: 48, height: 52, repaired: false },
-  { id: "03", x: 836, y: 366, width: 52, height: 48, repaired: false },
+  { id: "01", x: 560, y: 50, width: 48, height: 38, repaired: false, pulse: 0 },
+  { id: "02", x: 558, y: 244, width: 48, height: 52, repaired: false, pulse: 0 },
+  { id: "03", x: 836, y: 366, width: 52, height: 48, repaired: false, pulse: 0 },
 ];
 const GENERATOR_INTERACTION_RADIUS = 72;
 const solidObjects = wallSegments.concat(obstacles, generators);
+const repairParticles = [];
 
 let collected = 0;
 let elapsed = 0;
@@ -102,6 +106,10 @@ let running = false;
 let previousFrame = 0;
 let animationFrameId = 0;
 let playerColor = "#f2bd5b";
+let repairTarget = null;
+let repairProgress = 0;
+let interactionNotice = "";
+let interactionNoticeRemaining = 0;
 
 function drawFloor() {
   context.fillStyle = "#11191b";
@@ -232,11 +240,12 @@ function drawGenerator(generator) {
   context.save();
 
   if (repaired) {
-    const glow = context.createRadialGradient(x + width / 2, y + height / 2, 2, x + width / 2, y + height / 2, 58);
-    glow.addColorStop(0, "#77d89a45");
+    const glowRadius = 48 + generator.pulse * 24;
+    const glow = context.createRadialGradient(x + width / 2, y + height / 2, 2, x + width / 2, y + height / 2, glowRadius);
+    glow.addColorStop(0, `rgba(119, 216, 154, ${0.12 + generator.pulse * 0.18})`);
     glow.addColorStop(1, "#77d89a00");
     context.fillStyle = glow;
-    context.fillRect(x - 58, y - 58, width + 116, height + 116);
+    context.fillRect(x + width / 2 - glowRadius, y + height / 2 - glowRadius, glowRadius * 2, glowRadius * 2);
   }
 
   context.fillStyle = "#080c0e";
@@ -279,6 +288,20 @@ function drawGenerator(generator) {
   }
 
   context.restore();
+}
+
+function drawRepairParticles() {
+  repairParticles.forEach((particle) => {
+    const opacity = Math.max(0, particle.life / particle.duration);
+    context.save();
+    context.globalAlpha = opacity;
+    context.translate(particle.x, particle.y);
+    context.rotate(particle.rotation);
+    context.fillStyle = particle.color;
+    context.fillRect(-1, -particle.length / 2, 2, particle.length);
+    context.fillRect(-particle.length / 2, -1, particle.length, 2);
+    context.restore();
+  });
 }
 
 function drawRoomLabel(x, y, name, code) {
@@ -465,6 +488,7 @@ function drawPlayer() {
 function draw() {
   drawRoom();
   batteries.filter((battery) => !battery.collected).forEach(drawBattery);
+  drawRepairParticles();
   drawPlayer();
   drawDarkness();
   drawMinimap();
@@ -603,27 +627,117 @@ function getNearbyGenerator() {
   return nearest;
 }
 
-function updateInteractionPrompt() {
-  const generator = running ? getNearbyGenerator() : null;
-  interactionPrompt.hidden = !generator;
-  if (generator) {
-    const message = `REPAIR GENERATOR ${generator.id}`;
-    if (interactionMessage.textContent !== message) {
-      interactionMessage.textContent = message;
-    }
+function setInteractionState(message, progress, state) {
+  interactionPrompt.hidden = false;
+  interactionMessage.textContent = message;
+  interactionPercent.textContent = `${Math.floor(progress * 100)}%`;
+  repairProgressFill.style.width = `${Math.floor(progress * 100)}%`;
+  interactionPrompt.classList.toggle("repairing", state === "repairing");
+  interactionPrompt.classList.toggle("complete", state === "complete");
+  interactionPrompt.classList.toggle("interrupted", state === "interrupted");
+}
+
+function showInteractionNotice(message, duration, state, progress) {
+  interactionNotice = message;
+  interactionNoticeRemaining = duration;
+  setInteractionState(message, progress, state);
+}
+
+function cancelGeneratorRepair() {
+  if (!repairTarget) return;
+  const wasRepairing = repairProgress > 0;
+  repairTarget = null;
+  repairProgress = 0;
+  if (wasRepairing) {
+    showInteractionNotice("REPAIR INTERRUPTED", 0.75, "interrupted", 0);
   }
 }
 
-function interactWithNearestGenerator() {
-  if (!running) return;
-  const generator = getNearbyGenerator();
-  if (!generator) return;
-
+function completeGeneratorRepair(generator) {
   generator.repaired = true;
+  generator.pulse = 1.25;
+  repairTarget = null;
+  repairProgress = 0;
   const repairedCount = generators.filter((site) => site.repaired).length;
   generatorCount.textContent = `${repairedCount} / ${generators.length} ONLINE`;
-  updateInteractionPrompt();
-  draw();
+
+  const centerX = generator.x + generator.width / 2;
+  const centerY = generator.y + generator.height / 2;
+  for (let index = 0; index < 18; index += 1) {
+    const angle = (Math.PI * 2 * index) / 18;
+    const speed = 42 + (index % 4) * 17;
+    repairParticles.push({
+      x: centerX,
+      y: centerY,
+      velocityX: Math.cos(angle) * speed,
+      velocityY: Math.sin(angle) * speed,
+      life: 0.72,
+      duration: 0.72,
+      length: 3 + (index % 3),
+      rotation: angle,
+      color: index % 3 === 0 ? "#f5d477" : "#77d89a",
+    });
+  }
+
+  showInteractionNotice(`GENERATOR ${generator.id} ONLINE`, 1.8, "complete", 1);
+}
+
+function updateInteractionPrompt(delta) {
+  if (interactionNoticeRemaining > 0) {
+    if (interactionNotice === "REPAIR INTERRUPTED" && keys.has("e")) {
+      interactionNoticeRemaining = 0;
+      interactionNotice = "";
+    } else {
+      interactionNoticeRemaining = Math.max(0, interactionNoticeRemaining - delta);
+      if (interactionNoticeRemaining > 0) {
+        setInteractionState(interactionNotice, interactionNotice === "REPAIR INTERRUPTED" ? 0 : 1, interactionNotice === "REPAIR INTERRUPTED" ? "interrupted" : "complete");
+        return;
+      }
+      interactionNotice = "";
+    }
+  }
+
+  const nearby = running ? getNearbyGenerator() : null;
+  if (repairTarget && (repairTarget.repaired || !keys.has("e") || nearby !== repairTarget)) {
+    if (keys.has("e") && nearby !== repairTarget) {
+      cancelGeneratorRepair();
+      return;
+    }
+    repairTarget = null;
+    repairProgress = 0;
+  }
+
+  if (nearby && keys.has("e")) {
+    if (repairTarget !== nearby) {
+      repairTarget = nearby;
+      repairProgress = 0;
+    }
+    repairProgress = Math.min(1, repairProgress + delta / REPAIR_DURATION);
+    setInteractionState(`REPAIRING GENERATOR ${nearby.id}`, repairProgress, "repairing");
+    if (repairProgress >= 1) {
+      completeGeneratorRepair(nearby);
+    }
+    return;
+  }
+
+  repairTarget = null;
+  repairProgress = 0;
+  if (nearby) {
+    setInteractionState(`HOLD E TO REPAIR GENERATOR ${nearby.id}`, 0, "");
+  } else {
+    interactionPrompt.hidden = true;
+    interactionPrompt.classList.remove("repairing", "complete", "interrupted");
+  }
+}
+
+function updateRepairParticles(delta) {
+  for (let index = repairParticles.length - 1; index >= 0; index -= 1) {
+    const particle = repairParticles[index];
+    particle.x += particle.velocityX * delta;
+    particle.y += particle.velocityY * delta;
+    particle.life -= delta;
+    if (particle.life <= 0) repairParticles.splice(index, 1);
+  }
 }
 
 function update(delta) {
@@ -679,7 +793,11 @@ function update(delta) {
     }
   });
 
-  updateInteractionPrompt();
+  generators.forEach((generator) => {
+    generator.pulse = Math.max(0, generator.pulse - delta);
+  });
+  updateRepairParticles(delta);
+  updateInteractionPrompt(delta);
   elapsed += delta;
   timeCount.textContent = formatTime(elapsed);
 
@@ -718,9 +836,18 @@ function resetGame() {
   player.facingY = 1;
   player.walkTime = 0;
   batteries.forEach((battery) => { battery.collected = false; });
-  generators.forEach((generator) => { generator.repaired = false; });
+  generators.forEach((generator) => {
+    generator.repaired = false;
+    generator.pulse = 0;
+  });
+  repairParticles.length = 0;
+  repairTarget = null;
+  repairProgress = 0;
+  interactionNotice = "";
+  interactionNoticeRemaining = 0;
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
   generatorCount.textContent = `0 / ${generators.length} ONLINE`;
+  repairProgressFill.style.width = "0%";
   timeCount.textContent = "00:00";
 }
 
@@ -745,7 +872,12 @@ function showMenuPanel(panel) {
 function returnToMenu() {
   running = false;
   keys.clear();
+  repairTarget = null;
+  repairProgress = 0;
+  interactionNotice = "";
+  interactionNoticeRemaining = 0;
   interactionPrompt.hidden = true;
+  interactionPrompt.classList.remove("repairing", "complete", "interrupted");
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   animationFrameId = 0;
   gameScreen.hidden = true;
@@ -795,7 +927,7 @@ document.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   if (key === "e") {
     event.preventDefault();
-    if (!event.repeat) interactWithNearestGenerator();
+    keys.add(key);
     return;
   }
   if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
@@ -804,7 +936,14 @@ document.addEventListener("keydown", (event) => {
   keys.add(key);
 });
 
-document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
-window.addEventListener("blur", () => keys.clear());
+document.addEventListener("keyup", (event) => {
+  const key = event.key.toLowerCase();
+  keys.delete(key);
+  if (key === "e") cancelGeneratorRepair();
+});
+window.addEventListener("blur", () => {
+  keys.clear();
+  cancelGeneratorRepair();
+});
 
 draw();
