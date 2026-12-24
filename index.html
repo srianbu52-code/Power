@@ -84,7 +84,7 @@
           <div class="subpanel-card">
             <p class="eyebrow"><span class="eyebrow-line"></span> Field manual <span class="eyebrow-separator">/</span> 01</p>
             <h2 id="how-title">Stay in the light.</h2>
-            <p class="subpanel-description">Level 1 is a short repair tutorial. In Survival Run, recover all five backup batteries while managing the threats.</p>
+            <p class="subpanel-description">Level 1 is a short repair tutorial. In Level 2, clear flashing hazard zones before they turn red. In Survival Run, recover all five backup batteries while managing the threats.</p>
             <div class="instruction-list">
               <div><span class="instruction-number">01</span><span class="instruction-key">W <small>▲</small></span><span>Move through the building with <b>WASD</b> or the arrow keys.</span></div>
               <div><span class="instruction-number">02</span><span class="instruction-key battery-key">+</span><span>In Survival Run, touch glowing batteries to collect them. You need <b>all five</b>.</span></div>
@@ -143,6 +143,10 @@
           <p>LEVEL 1 / TUTORIAL</p>
           <strong id="level-objective-title">Repair the marked generator</strong>
           <span id="level-objective-copy">Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.</span>
+        </aside>
+        <aside class="hazard-status" id="hazard-status" role="status" aria-live="polite" hidden>
+          <span class="hazard-status-light" aria-hidden="true"></span>
+          <div><strong id="hazard-title">HAZARD WARNING</strong><span id="hazard-description"></span></div>
         </aside>
 
         <section class="game-frame" aria-label="Game area">

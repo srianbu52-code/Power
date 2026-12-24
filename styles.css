@@ -784,6 +784,76 @@ button {
   line-height: 1.5;
 }
 
+.hazard-status {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 13px;
+  border: 1px solid #536a64;
+  padding: 9px 13px;
+  background: #10191a;
+}
+
+.hazard-status-light {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #75d9cf;
+  box-shadow: 0 0 9px #75d9cf88;
+}
+
+.hazard-status div {
+  display: grid;
+  gap: 3px;
+}
+
+.hazard-status strong {
+  color: #75d9cf;
+  font-size: 0.59rem;
+  letter-spacing: 0.12em;
+}
+
+.hazard-status span:not(.hazard-status-light) {
+  color: #aeb4b1;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.hazard-status.warning {
+  border-color: #9c7538;
+  background: #211b12;
+}
+
+.hazard-status.warning .hazard-status-light {
+  background: #f2bd5b;
+  box-shadow: 0 0 10px #f2bd5b;
+  animation: hazard-flash 0.35s steps(2, end) infinite;
+}
+
+.hazard-status.warning strong {
+  color: #f2bd5b;
+}
+
+.hazard-status.active {
+  border-color: #a6453d;
+  background: #241413;
+}
+
+.hazard-status.active .hazard-status-light {
+  background: #ff5147;
+  box-shadow: 0 0 11px #ff5147;
+  animation: hazard-flash 0.2s steps(2, end) infinite;
+}
+
+.hazard-status.active strong {
+  color: #ff7167;
+}
+
+@keyframes hazard-flash {
+  to { opacity: 0.25; }
+}
+
 .game-header .eyebrow {
   margin-bottom: 6px;
 }
