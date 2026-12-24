@@ -92,6 +92,7 @@
               <div><span class="instruction-number">04</span><span class="instruction-key light-key">◉</span><span>Your flashlight points where you last moved. Sweep the dark to find your way.</span></div>
               <div><span class="instruction-number">05</span><span class="instruction-key danger-key">!</span><span>Keep threats in your light to make them back off. Level 2 hunters briefly investigate where they last saw you; contact drains health and hits grant protection.</span></div>
               <div><span class="instruction-number">06</span><span class="instruction-key battery-key">+</span><span>Earn 10 points per second survived, 250 per generator repair, and 1,000 for restoring the grid.</span></div>
+              <div><span class="instruction-number">07</span><span class="instruction-key">P</span><span>Press P or Escape to pause or resume. The timer, enemies, and hazards stop while paused.</span></div>
             </div>
             <button class="menu-button back-button" data-menu-back type="button"><span aria-hidden="true">←</span> Back to menu</button>
           </div>
@@ -120,22 +121,27 @@
 
       <section class="game-screen" id="game-screen" aria-label="Game" hidden>
         <header class="game-header">
-          <div>
+          <div class="game-title-block">
             <p class="eyebrow" id="game-level-label">Municipal sector 07</p>
             <h1>Power Outage</h1>
           </div>
-          <div class="game-stats" aria-live="polite">
-            <p id="battery-stat">Backup batteries <strong id="battery-count">0 / 5</strong></p>
-            <p>Survival <strong id="time-count">00:00</strong></p>
-            <p>Score <strong id="score-count">0</strong></p>
-            <div class="health-hud" id="health-hud">
+          <div class="game-stats" role="group" aria-label="Run status">
+            <p class="hud-stat" id="battery-stat"><span class="hud-stat-label">BATTERIES</span><strong id="battery-count">0 / 5</strong></p>
+            <p class="hud-stat" id="generator-stat" hidden><span class="hud-stat-label">GENERATORS</span><strong id="generator-stat-count">0 / 1</strong></p>
+            <p class="hud-stat"><span class="hud-stat-label">SURVIVAL</span><strong id="time-count">00:00</strong></p>
+            <p class="hud-stat"><span class="hud-stat-label">SCORE</span><strong id="score-count">0</strong></p>
+            <div class="health-hud hud-stat" id="health-hud">
               <div class="health-heading"><span>HEALTH</span><strong id="health-value">100%</strong></div>
               <div class="health-track" id="health-track" role="progressbar" aria-label="Player health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
                 <span id="health-fill"></span>
               </div>
               <small id="protection-status" aria-hidden="true" hidden>TEMPORARY SHIELD</small>
             </div>
-            <button class="exit-button" id="menu-button" type="button">Main menu</button>
+            <div class="hud-actions">
+              <button class="pause-button" id="pause-button" type="button" aria-label="Pause game (P or Escape)">Pause <kbd>P</kbd></button>
+              <button class="sound-button" id="sound-button" type="button" aria-label="Turn sound off" aria-pressed="true">Sound on</button>
+              <button class="exit-button" id="menu-button" type="button">Main menu</button>
+            </div>
           </div>
         </header>
 
@@ -200,10 +206,23 @@
               <button class="exit-button" id="overlay-menu-button" type="button">Main menu</button>
             </div>
           </div>
+          <div class="game-overlay pause-overlay" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+            <p class="eyebrow">RUN SUSPENDED</p>
+            <h2 id="pause-title">Game paused</h2>
+            <p>Your time, enemies, and hazard cycle are stopped.</p>
+            <div class="overlay-actions">
+              <button id="resume-button" type="button">Resume <kbd>P</kbd> / <kbd>Esc</kbd></button>
+              <button class="exit-button" id="pause-menu-button" type="button">Main menu</button>
+            </div>
+          </div>
         </section>
 
         <footer class="game-footer">
-          <p>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
+          <p class="keyboard-instructions" aria-label="Keyboard controls">
+            <span><strong>MOVE</strong> <kbd>WASD</kbd> / <kbd>ARROWS</kbd></span>
+            <span><strong>REPAIR</strong> <kbd>E</kbd></span>
+            <span><strong>PAUSE</strong> <kbd>P</kbd> / <kbd>ESC</kbd></span>
+          </p>
           <p id="objective-hint">Collect all 5 batteries <span aria-hidden="true">·</span> Hold <kbd>E</kbd> to repair</p>
         </footer>
       </section>

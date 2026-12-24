@@ -21,6 +21,10 @@ const menuMain = document.querySelector("#menu-main");
 const howPanel = document.querySelector("#how-panel");
 const selectPanel = document.querySelector("#select-panel");
 const overlay = document.querySelector("#game-overlay");
+const pauseOverlay = document.querySelector("#pause-overlay");
+const pauseButton = document.querySelector("#pause-button");
+const resumeButton = document.querySelector("#resume-button");
+const soundButton = document.querySelector("#sound-button");
 const overlayMessage = document.querySelector("#overlay-message");
 const interactionPrompt = document.querySelector("#interaction-prompt");
 const interactionMessage = document.querySelector("#interaction-message");
@@ -44,6 +48,8 @@ const resultScore = document.querySelector("#result-score");
 const resultGenerators = document.querySelector("#result-generators");
 const nextLevelButton = document.querySelector("#next-level-button");
 const batteryStat = document.querySelector("#battery-stat");
+const generatorStat = document.querySelector("#generator-stat");
+const generatorStatCount = document.querySelector("#generator-stat-count");
 const gameLevelLabel = document.querySelector("#game-level-label");
 const levelObjective = document.querySelector("#level-objective");
 const objectiveHint = document.querySelector("#objective-hint");
@@ -280,15 +286,22 @@ let gameMode = "survival";
 let tutorialMode = false;
 let levelTwoMode = false;
 let levelComplete = false;
-let hazardState = { zoneIndex: 0, phase: "warning", remaining: LEVEL_TWO_HAZARD_WARNING_SECONDS };
+let paused = false;
+let hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
 let running = false;
 let previousFrame = 0;
 let animationFrameId = 0;
 let playerColor = "#f2bd5b";
 let repairTarget = null;
 let repairProgress = 0;
+let repairPaused = false;
 let interactionNotice = "";
 let interactionNoticeRemaining = 0;
+let audioContext = null;
+let masterAudioGain = null;
+let ambientAudioGain = null;
+let audioResumePending = false;
+let soundEnabled = true;
 
 function configureLevel(mode) {
   gameMode = mode;
@@ -318,12 +331,13 @@ function configureLevel(mode) {
     enemy.route = tutorialMode && index === 0 ? levelOnePatrol : defaults.route;
   });
   batteryStat.hidden = gameMode !== "survival";
+  generatorStat.hidden = gameMode === "survival";
   levelObjective.hidden = gameMode === "survival";
   levelObjective.setAttribute("aria-label", tutorialMode ? "Level 1 objective" : "Level 2 objective");
   levelObjective.querySelector("p").textContent = levelTwoMode ? "LEVEL 2 / REFINERY" : "LEVEL 1 / TUTORIAL";
   hazardStatus.hidden = !levelTwoMode;
   hazardStatus.classList.remove("warning", "active", "clear");
-  hazardState = { zoneIndex: 0, phase: "warning", remaining: LEVEL_TWO_HAZARD_WARNING_SECONDS };
+  hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
   if (levelTwoMode) {
     hazardStatus.classList.add("warning");
     hazardTitle.textContent = "HAZARD INCOMING";
@@ -356,6 +370,7 @@ function updateGeneratorCount() {
     ? `OBJECTIVE ${repairedCount} / ${levelGenerators.length}`
     : levelTwoMode ? `REPAIRED ${repairedCount} / ${levelGenerators.length}`
       : `${repairedCount} / ${levelGenerators.length} ONLINE`;
+  generatorStatCount.textContent = `${repairedCount} / ${levelGenerators.length}`;
   generatorObjectiveProgress.hidden = !levelTwoMode;
   generatorObjectiveList.hidden = !levelTwoMode;
   generatorObjectiveCount.textContent = `${repairedCount} / ${levelGenerators.length} RESTORED`;
@@ -370,6 +385,161 @@ function updateGeneratorCount() {
     step.setAttribute("aria-label", `Generator ${generator.id} ${repaired ? "restored" : "offline"}`);
     step.querySelector("small").textContent = repaired ? "ONLINE" : "OFFLINE";
   });
+}
+
+function markAudioUnavailable() {
+  soundEnabled = false;
+  soundButton.textContent = "Audio unavailable";
+  soundButton.setAttribute("aria-label", "Audio could not be started");
+  soundButton.setAttribute("aria-pressed", "false");
+  soundButton.disabled = true;
+}
+
+function updateSoundButton() {
+  soundButton.textContent = soundEnabled ? "Sound on" : "Sound off";
+  soundButton.setAttribute("aria-label", soundEnabled ? "Turn sound off" : "Turn sound on");
+  soundButton.setAttribute("aria-pressed", String(soundEnabled));
+}
+
+function setAmbientAudio(level) {
+  if (!ambientAudioGain || !audioContext || audioContext.state !== "running") return;
+  ambientAudioGain.gain.setTargetAtTime(level, audioContext.currentTime, 0.3);
+}
+
+function startAmbientAudio() {
+  if (!audioContext || !masterAudioGain || ambientAudioGain) return;
+
+  const filter = audioContext.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 190;
+  filter.Q.value = 0.6;
+  ambientAudioGain = audioContext.createGain();
+  ambientAudioGain.gain.value = 0;
+  ambientAudioGain.connect(masterAudioGain);
+
+  const droneGain = audioContext.createGain();
+  droneGain.gain.value = 0.24;
+  droneGain.connect(filter);
+  filter.connect(ambientAudioGain);
+
+  const lowDrone = audioContext.createOscillator();
+  lowDrone.type = "sine";
+  lowDrone.frequency.value = 54;
+  lowDrone.connect(droneGain);
+
+  const upperDrone = audioContext.createOscillator();
+  upperDrone.type = "triangle";
+  upperDrone.frequency.value = 81;
+  upperDrone.connect(droneGain);
+
+  const pulse = audioContext.createOscillator();
+  pulse.type = "sine";
+  pulse.frequency.value = 0.12;
+  const pulseDepth = audioContext.createGain();
+  pulseDepth.gain.value = 0.008;
+  pulse.connect(pulseDepth);
+  pulseDepth.connect(ambientAudioGain.gain);
+
+  lowDrone.start();
+  upperDrone.start();
+  pulse.start();
+  setAmbientAudio(running && !paused ? 0.12 : 0);
+}
+
+function initializeAudio() {
+  if (!soundEnabled) return;
+  if (!audioContext) {
+    const AudioContextType = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextType) {
+      markAudioUnavailable();
+      return;
+    }
+
+    try {
+      audioContext = new AudioContextType();
+    } catch (error) {
+      console.error("Unable to create the audio context.", error);
+      markAudioUnavailable();
+      return;
+    }
+
+    masterAudioGain = audioContext.createGain();
+    masterAudioGain.gain.value = 0.42;
+    masterAudioGain.connect(audioContext.destination);
+  }
+
+  if (audioContext.state === "running") {
+    startAmbientAudio();
+    setAmbientAudio(running && !paused ? 0.12 : 0);
+    return;
+  }
+  if (audioResumePending) return;
+
+  audioResumePending = true;
+  audioContext.resume().then(() => {
+    audioResumePending = false;
+    startAmbientAudio();
+    setAmbientAudio(running && !paused ? 0.12 : 0);
+  }, (error) => {
+    console.error("Unable to resume the audio context.", error);
+    audioResumePending = false;
+    markAudioUnavailable();
+  });
+}
+
+function playTone(startFrequency, endFrequency, duration, waveform, volume, delay) {
+  if (!soundEnabled || !audioContext || audioContext.state !== "running" || !masterAudioGain) return;
+
+  const startTime = audioContext.currentTime + (delay || 0);
+  const oscillator = audioContext.createOscillator();
+  const envelope = audioContext.createGain();
+  oscillator.type = waveform;
+  oscillator.frequency.setValueAtTime(startFrequency, startTime);
+  oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), startTime + duration);
+  envelope.gain.setValueAtTime(0.0001, startTime);
+  envelope.gain.exponentialRampToValueAtTime(volume, startTime + Math.min(0.02, duration / 3));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+  oscillator.connect(envelope);
+  envelope.connect(masterAudioGain);
+  oscillator.onended = () => {
+    oscillator.disconnect();
+    envelope.disconnect();
+  };
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.01);
+}
+
+function playSoundEffect(effect) {
+  if (!soundEnabled) return;
+  if (effect === "repair-start") {
+    playTone(155, 225, 0.1, "square", 0.055);
+  } else if (effect === "repair-complete") {
+    playTone(520, 780, 0.23, "sine", 0.085);
+    playTone(660, 990, 0.27, "triangle", 0.065, 0.07);
+  } else if (effect === "threat") {
+    playTone(310, 220, 0.2, "triangle", 0.07);
+    playTone(230, 160, 0.24, "sawtooth", 0.05, 0.1);
+  } else if (effect === "hazard-warning") {
+    playTone(420, 680, 0.24, "triangle", 0.075);
+    playTone(630, 760, 0.16, "sine", 0.045, 0.12);
+  } else if (effect === "hazard-active") {
+    playTone(255, 125, 0.38, "sawtooth", 0.09);
+  } else if (effect === "damage") {
+    playTone(135, 62, 0.2, "sawtooth", 0.085);
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  updateSoundButton();
+  if (soundEnabled) {
+    if (masterAudioGain && audioContext) {
+      masterAudioGain.gain.setTargetAtTime(0.42, audioContext.currentTime, 0.04);
+    }
+    initializeAudio();
+  } else if (masterAudioGain && audioContext) {
+    masterAudioGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+  }
 }
 
 function drawLevelTwoFloor() {
@@ -581,10 +751,13 @@ function drawGenerator(generator) {
   }
   context.fillStyle = statusColor;
   context.shadowColor = statusColor;
+  const indicatorPulse = 0.72 + Math.sin(elapsed * 7 + Number(id)) * 0.18;
+  context.globalAlpha = indicatorPulse;
   context.shadowBlur = repaired ? 9 : 12;
   context.beginPath();
   context.arc(x + width - 9, y + 9, 3, 0, Math.PI * 2);
   context.fill();
+  context.globalAlpha = 1;
   context.shadowBlur = 0;
 
   context.fillStyle = "#151a1b";
@@ -602,6 +775,18 @@ function drawGenerator(generator) {
     context.lineTo(x + width + 5, y + height / 2 + 1);
     context.lineTo(x + width + 9, y + height / 2 - 3);
     context.stroke();
+  }
+
+  if (generator === repairTarget && repairProgress > 0) {
+    const ringRadius = 30 + Math.sin(elapsed * 7) * 2;
+    context.strokeStyle = `rgba(242, 189, 91, ${0.5 + Math.sin(elapsed * 9) * 0.18})`;
+    context.lineWidth = 1.5;
+    context.setLineDash([6, 5]);
+    context.lineDashOffset = -elapsed * 18;
+    context.beginPath();
+    context.arc(x + width / 2, y + height / 2, ringRadius, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
   }
 
   context.restore();
@@ -634,6 +819,9 @@ function drawRoomLabel(x, y, name, code) {
 }
 
 function drawEmergencyLight(x, y) {
+  const flicker = 0.78 + Math.sin(elapsed * 5 + x * 0.03 + y * 0.02) * 0.12;
+  context.save();
+  context.globalAlpha = flicker;
   const glow = context.createRadialGradient(x, y, 2, x, y, 34);
   glow.addColorStop(0, "#db594655");
   glow.addColorStop(1, "#db594400");
@@ -643,6 +831,7 @@ function drawEmergencyLight(x, y) {
   context.fillRect(x - 5, y - 3, 10, 6);
   context.fillStyle = "#f0785d";
   context.fillRect(x - 3, y - 2, 6, 4);
+  context.restore();
 }
 
 function drawLevelTwoHazards() {
@@ -1161,6 +1350,10 @@ function collidesWithEnemies(x, y, radius) {
 }
 
 function canEnemyMove(enemy, x, y) {
+  if (x < ARENA_INSET + enemy.radius || x > WIDTH - ARENA_INSET - enemy.radius
+    || y < ARENA_INSET + enemy.radius || y > HEIGHT - ARENA_INSET - enemy.radius) {
+    return false;
+  }
   if (collidesWithWorld(x, y, enemy.radius)) return false;
   if (Math.hypot(x - player.x, y - player.y) < enemy.radius + player.radius) return false;
   return !levelEnemies.some((other) => other !== enemy
@@ -1320,6 +1513,7 @@ function updateThreatAlert() {
     return;
   }
 
+  if (threatAlert.hidden) playSoundEffect("threat");
   const offsetX = nearest.enemy.x - player.x;
   const offsetY = nearest.enemy.y - player.y;
   const detectionRadius = tutorialMode
@@ -1365,7 +1559,10 @@ function updateLevelTwoHazards() {
     remaining = cycleDuration - cycleTime;
   }
 
+  const phaseChanged = phase !== hazardState.phase || zoneIndex !== hazardState.zoneIndex;
   hazardState = { zoneIndex, phase, remaining };
+  if (phaseChanged && phase === "warning") playSoundEffect("hazard-warning");
+  if (phaseChanged && phase === "active") playSoundEffect("hazard-active");
   const zone = levelTwoHazards[zoneIndex];
   const seconds = Math.max(1, Math.ceil(remaining));
   const title = phase === "warning"
@@ -1415,7 +1612,10 @@ function addScore(points) {
 
 function showLevelResult(victory) {
   levelComplete = victory;
+  paused = false;
+  pauseOverlay.hidden = true;
   running = false;
+  setAmbientAudio(0.025);
   keys.clear();
   interactionPrompt.hidden = true;
   threatAlert.hidden = true;
@@ -1441,6 +1641,7 @@ function applyPlayerDamage(amount) {
   player.invulnerabilityRemaining = INVULNERABILITY_DURATION;
   player.damageFlashRemaining = 0.28;
   updateHealthHud();
+  playSoundEffect("damage");
 
   if (player.health === 0) {
     if (tutorialMode || levelTwoMode) {
@@ -1459,6 +1660,7 @@ function applyPlayerDamage(amount) {
     threatAlert.hidden = true;
     interactionPrompt.hidden = true;
     overlay.hidden = false;
+    setAmbientAudio(0.025);
   }
 }
 
@@ -1502,10 +1704,14 @@ function showInteractionNotice(message, duration, state, progress) {
 }
 
 function cancelGeneratorRepair() {
-  if (!repairTarget) return;
+  if (!repairTarget) {
+    repairPaused = false;
+    return;
+  }
   const wasRepairing = repairProgress > 0;
   repairTarget = null;
   repairProgress = 0;
+  repairPaused = false;
   if (wasRepairing) {
     showInteractionNotice("REPAIR INTERRUPTED", 0.75, "interrupted", 0);
   }
@@ -1517,6 +1723,8 @@ function completeGeneratorRepair(generator) {
   addScore(GENERATOR_REPAIR_SCORE);
   repairTarget = null;
   repairProgress = 0;
+  repairPaused = false;
+  playSoundEffect("repair-complete");
   updateGeneratorCount();
 
   const centerX = generator.x + generator.width / 2;
@@ -1556,6 +1764,10 @@ function updateInteractionPrompt(delta) {
   }
 
   const nearby = running ? getNearbyGenerator() : null;
+  if (repairTarget && repairPaused && !keys.has("e") && nearby === repairTarget) {
+    setInteractionState(`HOLD E TO RESUME GENERATOR ${repairTarget.id}`, repairProgress, "repairing");
+    return;
+  }
   if (repairTarget && (repairTarget.repaired || !keys.has("e") || nearby !== repairTarget)) {
     if (keys.has("e") && nearby !== repairTarget) {
       cancelGeneratorRepair();
@@ -1569,6 +1781,7 @@ function updateInteractionPrompt(delta) {
     if (repairTarget !== nearby) {
       repairTarget = nearby;
       repairProgress = 0;
+      playSoundEffect("repair-start");
     }
     repairProgress = Math.min(1, repairProgress + delta / REPAIR_DURATION);
     setInteractionState(`REPAIRING GENERATOR ${nearby.id}`, repairProgress, "repairing");
@@ -1681,6 +1894,7 @@ function update(delta) {
   } else if (gameMode === "survival" && collected === BATTERY_TOTAL) {
     addScore(SUCCESSFUL_SURVIVAL_BONUS);
     running = false;
+    setAmbientAudio(0.025);
     levelResults.hidden = true;
     nextLevelButton.hidden = true;
     overlayEyebrow.textContent = "Grid restored";
@@ -1708,12 +1922,39 @@ function frame(timestamp) {
   if (running) animationFrameId = requestAnimationFrame(frame);
 }
 
+function pauseGame() {
+  if (!running || paused || gameScreen.hidden) return;
+  paused = true;
+  running = false;
+  keys.clear();
+  repairPaused = Boolean(repairTarget);
+  setAmbientAudio(0.015);
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  animationFrameId = 0;
+  pauseOverlay.hidden = false;
+  resumeButton.focus();
+}
+
+function resumeGame() {
+  if (!paused || gameScreen.hidden) return;
+  paused = false;
+  pauseOverlay.hidden = true;
+  keys.clear();
+  running = true;
+  previousFrame = performance.now();
+  initializeAudio();
+  setAmbientAudio(0.12);
+  animationFrameId = requestAnimationFrame(frame);
+  pauseButton.focus();
+}
+
 function resetGame() {
   collected = 0;
   elapsed = 0;
   score = 0;
   levelComplete = false;
-  hazardState = { zoneIndex: 0, phase: "warning", remaining: LEVEL_TWO_HAZARD_WARNING_SECONDS };
+  paused = false;
+  hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
   hazardStatus.classList.remove("warning", "active", "clear");
   if (levelTwoMode) hazardStatus.classList.add("warning");
   player.x = tutorialMode ? 522 : levelTwoMode ? 95 : WIDTH / 2;
@@ -1750,6 +1991,7 @@ function resetGame() {
   repairParticles.length = 0;
   repairTarget = null;
   repairProgress = 0;
+  repairPaused = false;
   interactionNotice = "";
   interactionNoticeRemaining = 0;
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
@@ -1769,12 +2011,15 @@ function startGame(mode) {
   const modeChanged = gameMode !== mode;
   configureLevel(mode);
   if (modeChanged || collected === BATTERY_TOTAL || player.health <= 0 || levelComplete) resetGame();
+  paused = false;
+  pauseOverlay.hidden = true;
   menuScreen.hidden = true;
   gameScreen.hidden = false;
   overlay.hidden = true;
   keys.clear();
   running = true;
   previousFrame = performance.now();
+  initializeAudio();
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   animationFrameId = requestAnimationFrame(frame);
 }
@@ -1787,14 +2032,18 @@ function showMenuPanel(panel) {
 
 function returnToMenu() {
   running = false;
+  paused = false;
+  setAmbientAudio(0);
   keys.clear();
   repairTarget = null;
   repairProgress = 0;
+  repairPaused = false;
   interactionNotice = "";
   interactionNoticeRemaining = 0;
   interactionPrompt.hidden = true;
   interactionPrompt.classList.remove("repairing", "complete", "interrupted");
   threatAlert.hidden = true;
+  pauseOverlay.hidden = true;
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   animationFrameId = 0;
   gameScreen.hidden = true;
@@ -1831,13 +2080,24 @@ document.querySelector("#restart-button").addEventListener("click", () => {
   startGame(gameMode);
 });
 nextLevelButton.addEventListener("click", () => startGame("level2"));
+pauseButton.addEventListener("click", pauseGame);
+resumeButton.addEventListener("click", resumeGame);
 document.querySelector("#menu-button").addEventListener("click", returnToMenu);
+document.querySelector("#pause-menu-button").addEventListener("click", returnToMenu);
 document.querySelector("#overlay-menu-button").addEventListener("click", returnToMenu);
+soundButton.addEventListener("click", toggleSound);
 
 document.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (event.repeat && (key === "p" || key === "escape")) return;
+
   if (event.key === "Escape") {
     if (!menuScreen.hidden) {
       showMenuPanel(menuMain);
+    } else if (paused) {
+      resumeGame();
+    } else if (running) {
+      pauseGame();
     } else {
       returnToMenu();
     }
@@ -1845,9 +2105,17 @@ document.addEventListener("keydown", (event) => {
   }
 
   if (gameScreen.hidden) return;
-  const key = event.key.toLowerCase();
+  if (key === "p") {
+    event.preventDefault();
+    if (paused) resumeGame();
+    else pauseGame();
+    return;
+  }
+  if (paused || !running) return;
+
   if (key === "e") {
     event.preventDefault();
+    repairPaused = false;
     keys.add(key);
     return;
   }
@@ -1860,11 +2128,15 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keyup", (event) => {
   const key = event.key.toLowerCase();
   keys.delete(key);
-  if (key === "e") cancelGeneratorRepair();
+  if (key === "e" && !paused) cancelGeneratorRepair();
 });
 window.addEventListener("blur", () => {
-  keys.clear();
-  cancelGeneratorRepair();
+  if (running) {
+    pauseGame();
+  } else {
+    keys.clear();
+    if (!paused) cancelGeneratorRepair();
+  }
 });
 
 updateHealthHud();

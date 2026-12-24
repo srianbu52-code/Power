@@ -253,6 +253,8 @@ button {
 
 .menu-button:focus-visible,
 .survivor-option:focus-visible,
+.pause-button:focus-visible,
+.sound-button:focus-visible,
 .exit-button:focus-visible,
 .overlay-actions button:focus-visible {
   outline: 2px solid #e6b64e;
@@ -756,6 +758,16 @@ button {
   margin-bottom: 20px;
 }
 
+.game-title-block {
+  display: grid;
+  align-content: center;
+  min-width: max-content;
+}
+
+.game-title-block .eyebrow {
+  max-width: 240px;
+}
+
 .level-objective {
   display: grid;
   gap: 4px;
@@ -886,6 +898,7 @@ button {
   border: 1px solid #536a64;
   padding: 9px 13px;
   background: #10191a;
+  transition: border-color 180ms ease, background 180ms ease;
 }
 
 .hazard-status-light {
@@ -959,8 +972,8 @@ button {
 
 .game-stats {
   display: flex;
-  align-items: center;
-  gap: clamp(13px, 3vw, 30px);
+  align-items: stretch;
+  gap: 8px;
 }
 
 .game-stats p,
@@ -970,17 +983,34 @@ button {
   font-size: 0.86rem;
 }
 
-.game-stats strong {
-  display: block;
-  margin-top: 4px;
-  color: #f3c969;
-  font-size: 1.05rem;
+.game-stats .hud-stat {
+  display: grid;
+  min-width: 78px;
+  align-content: center;
+  gap: 5px;
+  border: 1px solid #394348;
+  border-radius: 2px;
+  padding: 8px 10px;
+  background: linear-gradient(155deg, #182024, #111719);
 }
 
-.health-hud {
-  display: grid;
-  min-width: 132px;
-  gap: 5px;
+.hud-stat-label {
+  color: #95a19d;
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.game-stats .hud-stat > strong {
+  display: block;
+  margin: 0;
+  color: #f3c969;
+  font-size: 0.95rem;
+  line-height: 1.1;
+}
+
+.game-stats .health-hud {
+  min-width: 140px;
 }
 
 .health-heading {
@@ -1005,6 +1035,77 @@ button {
   overflow: hidden;
   border: 1px solid #53605a;
   background: #111716;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.pause-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #59634b;
+  border-radius: 2px;
+  padding: 0 11px;
+  background: #22241a;
+  color: #f2d077;
+  font-size: 0.77rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.pause-button:hover {
+  border-color: #e2b650;
+  background: #302b1d;
+}
+
+.pause-button kbd {
+  min-width: 0;
+  margin: 0;
+  padding: 2px 5px;
+  border-color: #6a6244;
+  background: #17180f;
+  color: #f6e8bd;
+  font-size: 0.58rem;
+}
+
+.sound-button {
+  min-height: 38px;
+  border: 1px solid #3c625b;
+  border-radius: 2px;
+  padding: 0 10px;
+  background: #12201e;
+  color: #8bd1c4;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.sound-button:hover {
+  border-color: #75d9cf;
+  background: #1b302c;
+}
+
+.sound-button[aria-pressed="false"] {
+  border-color: #48505a;
+  background: #151c24;
+  color: #a8b0ad;
+}
+
+.sound-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.exit-button {
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
 }
 
 .health-track span {
@@ -1082,6 +1183,8 @@ canvas {
 .game-overlay {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -1089,6 +1192,12 @@ canvas {
   background: #090d16d9;
   text-align: center;
   backdrop-filter: blur(5px);
+  animation: overlay-reveal 180ms ease-out;
+}
+
+@keyframes overlay-reveal {
+  from { opacity: 0; transform: scale(0.99); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .game-overlay .eyebrow {
@@ -1110,6 +1219,8 @@ canvas {
 .level-results {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
+  width: min(100%, 400px);
   gap: 10px;
   margin: -4px 0 18px;
 }
@@ -1117,6 +1228,7 @@ canvas {
 .level-results p {
   display: grid;
   min-width: 120px;
+  flex: 1 1 120px;
   gap: 4px;
   margin: 0;
   border: 1px solid #ffffff24;
@@ -1139,6 +1251,7 @@ canvas {
 
 .overlay-actions {
   display: flex;
+  width: min(100%, 420px);
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
@@ -1186,6 +1299,32 @@ kbd {
   background: #151d2b;
   color: #eef2ff;
   text-align: center;
+}
+
+.keyboard-instructions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.keyboard-instructions span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.keyboard-instructions strong {
+  color: #d7ad50;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+}
+
+.keyboard-instructions kbd {
+  min-width: 0;
+  padding: 2px 5px;
+  font-size: 0.62rem;
 }
 
 @media (max-width: 760px) {
@@ -1264,19 +1403,42 @@ kbd {
   }
 
   .game-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    gap: 12px;
+    gap: 7px;
+  }
+
+  .game-overlay {
+    padding: 14px;
+  }
+
+  .level-results {
+    gap: 7px;
+  }
+
+  .level-results p {
+    min-width: 0;
+    flex-basis: 100px;
+    padding: 7px;
   }
 
   .game-stats p {
     display: flex;
-    width: 100%;
-    align-items: center;
+    min-width: 0;
+    align-items: baseline;
     justify-content: space-between;
+    gap: 8px;
   }
 
-  .health-hud {
+  .game-stats .health-hud,
+  .hud-actions {
+    grid-column: 1 / -1;
     width: 100%;
+  }
+
+  .hud-actions > button {
+    flex: 1;
   }
 
   .game-stats strong {
@@ -1541,6 +1703,10 @@ kbd {
 
 .game-overlay {
   z-index: 4;
+}
+
+.pause-overlay {
+  z-index: 5;
 }
 
 @media (max-width: 600px) {
