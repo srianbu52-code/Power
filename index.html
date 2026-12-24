@@ -3,38 +3,144 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#090d16">
+    <meta name="theme-color" content="#090d12">
     <title>Power Outage</title>
     <link rel="stylesheet" href="styles.css">
     <script src="js/game.js" defer></script>
   </head>
   <body>
     <main class="game-shell">
-      <header class="game-header">
-        <div>
-          <p class="eyebrow">A tiny survival game</p>
-          <h1>Power Outage</h1>
-        </div>
-        <div class="game-stats" aria-live="polite">
-          <p>Backup batteries <strong id="battery-count">0 / 5</strong></p>
-          <p>Time <strong id="time-count">00:00</strong></p>
-        </div>
-      </header>
+      <section class="menu-screen" id="menu-screen" aria-label="Main menu">
+        <div class="menu-noise" aria-hidden="true"></div>
+        <header class="menu-topbar">
+          <a class="brand-mark" href="#" aria-label="Power Outage home">
+            <span class="brand-icon" aria-hidden="true">P</span>
+            <span>BLACKOUT<span class="brand-divider"> / </span>PROTOCOL</span>
+          </a>
+          <p class="network-status"><span class="status-light"></span> GRID STATUS: OFFLINE</p>
+        </header>
 
-      <section class="game-frame" aria-label="Game area">
-        <canvas id="game-canvas" width="960" height="540" aria-label="Power Outage game. Use the arrow keys or WASD to move."></canvas>
-        <div class="game-overlay" id="game-overlay">
-          <p class="eyebrow">The lights are out</p>
-          <h2 id="overlay-title">Find the backup batteries</h2>
-          <p id="overlay-message">Move with WASD or the arrow keys. Collect all five batteries to restore power.</p>
-          <button id="start-button" type="button">Start game</button>
+        <div class="menu-content">
+          <section class="menu-panel" id="menu-main">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Municipal sector 07 <span class="eyebrow-separator">/</span> 02:17 AM</p>
+            <h1 class="game-title">POWER<br><span>OUTAGE</span></h1>
+            <p class="menu-tagline">THE CITY WENT DARK.<br>YOU'RE NOT ALONE.</p>
+            <div class="menu-actions">
+              <button class="menu-button primary-button" id="play-button" type="button">
+                <span class="button-icon" aria-hidden="true">▶</span>
+                <span>Play</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="menu-button" id="how-button" type="button">
+                <span class="button-icon text-icon" aria-hidden="true">?</span>
+                <span>How to Play</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="menu-button" id="select-button" type="button">
+                <span class="button-icon text-icon" aria-hidden="true">⌖</span>
+                <span>Select</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+            </div>
+            <p class="menu-footnote"><span>WASD</span> OR <span>ARROW KEYS</span> TO MOVE <i></i> VERSION 0.1</p>
+          </section>
+
+          <aside class="mission-card" aria-label="Mission and survivor status">
+            <div class="card-topline"><span>FIELD REPORT</span><span>NO. 07-14</span></div>
+            <div class="radar" aria-hidden="true">
+              <span class="radar-ring ring-one"></span>
+              <span class="radar-ring ring-two"></span>
+              <span class="radar-cross"></span>
+              <span class="radar-dot"></span>
+              <span class="radar-sweep"></span>
+              <span class="radar-label">SIGNAL LOST</span>
+            </div>
+            <div class="mission-copy">
+              <p class="card-label">YOUR OBJECTIVE</p>
+              <h2>Bring the lights back.</h2>
+              <p>Find five backup batteries in the dark. Keep your light close and watch your step.</p>
+            </div>
+            <div class="card-rule"></div>
+            <div class="survivor-summary">
+              <span class="survivor-avatar" id="survivor-avatar" aria-hidden="true">R</span>
+              <span><span class="card-label">ON THE MOVE</span><strong id="selected-survivor-label">Rook</strong></span>
+              <span class="survivor-ready"><i></i> READY</span>
+            </div>
+            <div class="card-corner corner-top"></div>
+            <div class="card-corner corner-bottom"></div>
+          </aside>
         </div>
+        <footer class="menu-footer">
+          <span>POWER OUTAGE <i>©</i> 2026</span>
+          <span><i class="footer-dot"></i> EMERGENCY BROADCAST // ACTIVE</span>
+        </footer>
+
+        <section class="menu-subpanel" id="how-panel" aria-labelledby="how-title" hidden>
+          <div class="subpanel-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Field manual <span class="eyebrow-separator">/</span> 01</p>
+            <h2 id="how-title">Stay in the light.</h2>
+            <p class="subpanel-description">The grid is down. Sweep the building and recover every backup battery to bring power back online.</p>
+            <div class="instruction-list">
+              <div><span class="instruction-number">01</span><span class="instruction-key">W <small>▲</small></span><span>Move through the building with <b>WASD</b> or the arrow keys.</span></div>
+              <div><span class="instruction-number">02</span><span class="instruction-key battery-key">+</span><span>Touch a glowing battery to collect it. You need <b>all five</b>.</span></div>
+              <div><span class="instruction-number">03</span><span class="instruction-key light-key">◉</span><span>Stay calm, keep moving, and restore the power.</span></div>
+            </div>
+            <button class="menu-button back-button" data-menu-back type="button"><span aria-hidden="true">←</span> Back to menu</button>
+          </div>
+        </section>
+
+        <section class="menu-subpanel" id="select-panel" aria-labelledby="select-title" hidden>
+          <div class="subpanel-card selection-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Crew assignment <span class="eyebrow-separator">/</span> 02</p>
+            <h2 id="select-title">Choose your survivor.</h2>
+            <p class="subpanel-description">Pick who heads into the dark. Your choice sets your field-light color.</p>
+            <div class="survivor-options" role="group" aria-label="Choose a survivor">
+              <button class="survivor-option selected" data-survivor="Rook" data-initial="R" data-color="#f2bd5b" aria-pressed="true" type="button">
+                <span class="option-avatar rook-avatar">R</span><span><strong>Rook</strong><small>Field mechanic</small></span><span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="survivor-option" data-survivor="Mara" data-initial="M" data-color="#75d9cf" aria-pressed="false" type="button">
+                <span class="option-avatar mara-avatar">M</span><span><strong>Mara</strong><small>Night courier</small></span><span class="option-check" aria-hidden="true">✓</span>
+              </button>
+              <button class="survivor-option" data-survivor="Jax" data-initial="J" data-color="#ee8563" aria-pressed="false" type="button">
+                <span class="option-avatar jax-avatar">J</span><span><strong>Jax</strong><small>Street scout</small></span><span class="option-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+            <button class="menu-button back-button" data-menu-back type="button"><span aria-hidden="true">←</span> Back to menu</button>
+          </div>
+        </section>
       </section>
 
-      <footer class="game-footer">
-        <p>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
-        <p>Collect all 5 batteries</p>
-      </footer>
+      <section class="game-screen" id="game-screen" aria-label="Game" hidden>
+        <header class="game-header">
+          <div>
+            <p class="eyebrow">Municipal sector 07</p>
+            <h1>Power Outage</h1>
+          </div>
+          <div class="game-stats" aria-live="polite">
+            <p>Backup batteries <strong id="battery-count">0 / 5</strong></p>
+            <p>Time <strong id="time-count">00:00</strong></p>
+            <button class="exit-button" id="menu-button" type="button">Main menu</button>
+          </div>
+        </header>
+
+        <section class="game-frame" aria-label="Game area">
+          <canvas id="game-canvas" width="960" height="540" aria-label="Power Outage game. Use the arrow keys or WASD to move."></canvas>
+          <div class="game-overlay" id="game-overlay" hidden>
+            <p class="eyebrow">Grid restored</p>
+            <h2 id="overlay-title">Power restored!</h2>
+            <p id="overlay-message"></p>
+            <div class="overlay-actions">
+              <button id="restart-button" type="button">Play again</button>
+              <button class="exit-button" id="overlay-menu-button" type="button">Main menu</button>
+            </div>
+          </div>
+        </section>
+
+        <footer class="game-footer">
+          <p>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
+          <p>Collect all 5 batteries</p>
+        </footer>
+      </section>
     </main>
   </body>
 </html>

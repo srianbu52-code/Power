@@ -2,12 +2,17 @@
 
 const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
+const menuScreen = document.querySelector("#menu-screen");
+const gameScreen = document.querySelector("#game-screen");
+const menuMain = document.querySelector("#menu-main");
+const howPanel = document.querySelector("#how-panel");
+const selectPanel = document.querySelector("#select-panel");
 const overlay = document.querySelector("#game-overlay");
-const overlayTitle = document.querySelector("#overlay-title");
 const overlayMessage = document.querySelector("#overlay-message");
-const startButton = document.querySelector("#start-button");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
+const selectedSurvivorLabel = document.querySelector("#selected-survivor-label");
+const survivorAvatar = document.querySelector("#survivor-avatar");
 
 if (!context) {
   throw new Error("This browser does not support the HTML5 Canvas 2D context.");
@@ -31,6 +36,8 @@ let collected = 0;
 let elapsed = 0;
 let running = false;
 let previousFrame = 0;
+let animationFrameId = 0;
+let playerColor = "#f2bd5b";
 
 function drawRoom() {
   context.fillStyle = "#151d2b";
@@ -78,15 +85,15 @@ function drawBattery(battery) {
 
 function drawPlayer() {
   const light = context.createRadialGradient(player.x, player.y, 8, player.x, player.y, 180);
-  light.addColorStop(0, "rgba(255, 227, 157, 0.32)");
-  light.addColorStop(1, "rgba(255, 227, 157, 0)");
+  light.addColorStop(0, `${playerColor}52`);
+  light.addColorStop(1, `${playerColor}00`);
   context.fillStyle = light;
   context.fillRect(player.x - 180, player.y - 180, 360, 360);
 
   context.beginPath();
   context.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-  context.fillStyle = "#f3c969";
-  context.shadowColor = "#f3c969";
+  context.fillStyle = playerColor;
+  context.shadowColor = playerColor;
   context.shadowBlur = 16;
   context.fill();
   context.shadowBlur = 0;
@@ -123,9 +130,7 @@ function update(delta) {
 
   if (collected === BATTERY_TOTAL) {
     running = false;
-    overlayTitle.textContent = "Power restored!";
     overlayMessage.textContent = `You found every battery in ${formatTime(elapsed)}.`;
-    startButton.textContent = "Play again";
     overlay.hidden = false;
   }
 }
@@ -138,34 +143,92 @@ function formatTime(seconds) {
 }
 
 function frame(timestamp) {
+  animationFrameId = 0;
   if (!running) return;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
   update(delta);
   draw();
-  if (running) requestAnimationFrame(frame);
+  if (running) animationFrameId = requestAnimationFrame(frame);
+}
+
+function resetGame() {
+  collected = 0;
+  elapsed = 0;
+  player.x = WIDTH / 2;
+  player.y = HEIGHT / 2;
+  batteries.forEach((battery) => { battery.collected = false; });
+  batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
+  timeCount.textContent = "00:00";
 }
 
 function startGame() {
-  if (!running && collected === BATTERY_TOTAL) {
-    collected = 0;
-    elapsed = 0;
-    player.x = WIDTH / 2;
-    player.y = HEIGHT / 2;
-    batteries.forEach((battery) => { battery.collected = false; });
-    batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
-    timeCount.textContent = "00:00";
-    overlayTitle.textContent = "Find the backup batteries";
-    overlayMessage.textContent = "Move with WASD or the arrow keys. Collect all five batteries to restore power.";
-  }
-
+  if (collected === BATTERY_TOTAL) resetGame();
+  menuScreen.hidden = true;
+  gameScreen.hidden = false;
   overlay.hidden = true;
+  keys.clear();
   running = true;
   previousFrame = performance.now();
-  requestAnimationFrame(frame);
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  animationFrameId = requestAnimationFrame(frame);
 }
 
+function showMenuPanel(panel) {
+  menuMain.hidden = panel !== menuMain;
+  howPanel.hidden = panel !== howPanel;
+  selectPanel.hidden = panel !== selectPanel;
+}
+
+function returnToMenu() {
+  running = false;
+  keys.clear();
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  animationFrameId = 0;
+  gameScreen.hidden = true;
+  menuScreen.hidden = false;
+  showMenuPanel(menuMain);
+}
+
+document.querySelector("#play-button").addEventListener("click", startGame);
+document.querySelector("#how-button").addEventListener("click", () => showMenuPanel(howPanel));
+document.querySelector("#select-button").addEventListener("click", () => showMenuPanel(selectPanel));
+document.querySelectorAll("[data-menu-back]").forEach((button) => {
+  button.addEventListener("click", () => showMenuPanel(menuMain));
+});
+
+document.querySelectorAll("[data-survivor]").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll("[data-survivor]").forEach((option) => {
+      const selected = option === button;
+      option.classList.toggle("selected", selected);
+      option.setAttribute("aria-pressed", String(selected));
+    });
+    const name = button.dataset.survivor;
+    playerColor = button.dataset.color;
+    selectedSurvivorLabel.textContent = name;
+    survivorAvatar.textContent = button.dataset.initial;
+    survivorAvatar.style.borderColor = playerColor;
+    survivorAvatar.style.color = playerColor;
+    survivorAvatar.style.background = `radial-gradient(circle at 35% 25%, ${playerColor}4a, #10161a 72%)`;
+  });
+});
+
+document.querySelector("#restart-button").addEventListener("click", startGame);
+document.querySelector("#menu-button").addEventListener("click", returnToMenu);
+document.querySelector("#overlay-menu-button").addEventListener("click", returnToMenu);
+
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (!menuScreen.hidden) {
+      showMenuPanel(menuMain);
+    } else {
+      returnToMenu();
+    }
+    return;
+  }
+
+  if (gameScreen.hidden) return;
   const key = event.key.toLowerCase();
   if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
     event.preventDefault();
@@ -175,6 +238,5 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
-startButton.addEventListener("click", startGame);
 
 draw();
