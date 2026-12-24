@@ -18,6 +18,14 @@ if (!context) {
   throw new Error("This browser does not support the HTML5 Canvas 2D context.");
 }
 
+const darknessCanvas = document.createElement("canvas");
+darknessCanvas.width = canvas.width;
+darknessCanvas.height = canvas.height;
+const darknessContext = darknessCanvas.getContext("2d");
+if (!darknessContext) {
+  throw new Error("This browser does not support the darkness layer required by the game.");
+}
+
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
 const BATTERY_TOTAL = 5;
@@ -391,6 +399,47 @@ function draw() {
   drawRoom();
   batteries.filter((battery) => !battery.collected).forEach(drawBattery);
   drawPlayer();
+  drawDarkness();
+}
+
+function eraseLight(x, y, radius, strength) {
+  const gradient = darknessContext.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+  gradient.addColorStop(0.48, `rgba(0, 0, 0, ${strength * 0.84})`);
+  gradient.addColorStop(0.82, `rgba(0, 0, 0, ${strength * 0.32})`);
+  gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+  darknessContext.fillStyle = gradient;
+  darknessContext.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function drawDarkness() {
+  darknessContext.globalCompositeOperation = "source-over";
+  darknessContext.clearRect(0, 0, WIDTH, HEIGHT);
+  const outage = 0.91 + Math.sin(elapsed * 13) * 0.008 + Math.sin(elapsed * 29) * 0.004;
+  darknessContext.fillStyle = `rgba(2, 5, 8, ${outage})`;
+  darknessContext.fillRect(0, 0, WIDTH, HEIGHT);
+
+  darknessContext.globalCompositeOperation = "destination-out";
+  eraseLight(player.x, player.y, 96, 1);
+
+  const beamRadius = 196 + Math.sin(elapsed * 17) * 3;
+  const facingAngle = Math.atan2(player.facingY, player.facingX) + Math.PI / 2;
+  darknessContext.save();
+  darknessContext.translate(player.x, player.y);
+  darknessContext.rotate(facingAngle);
+  darknessContext.translate(0, -42);
+  darknessContext.scale(0.9, 1.15);
+  const beam = darknessContext.createRadialGradient(0, 0, 4, 0, 0, beamRadius);
+  beam.addColorStop(0, "rgba(0, 0, 0, 0.96)");
+  beam.addColorStop(0.42, "rgba(0, 0, 0, 0.84)");
+  beam.addColorStop(0.78, "rgba(0, 0, 0, 0.34)");
+  beam.addColorStop(1, "rgba(0, 0, 0, 0)");
+  darknessContext.fillStyle = beam;
+  darknessContext.fillRect(-beamRadius, -beamRadius, beamRadius * 2, beamRadius * 2);
+  darknessContext.restore();
+
+  darknessContext.globalCompositeOperation = "source-over";
+  context.drawImage(darknessCanvas, 0, 0);
 }
 
 function approach(current, target, amount) {
