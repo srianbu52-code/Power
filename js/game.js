@@ -22,8 +22,20 @@ const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
 const BATTERY_TOTAL = 5;
 const PLAYER_SPEED = 230;
+const PLAYER_ACCELERATION = 900;
+const PLAYER_FRICTION = 1200;
+const ARENA_INSET = 8;
 const keys = new Set();
-const player = { x: WIDTH / 2, y: HEIGHT / 2, radius: 13 };
+const player = {
+  x: WIDTH / 2,
+  y: HEIGHT / 2,
+  radius: 21,
+  velocityX: 0,
+  velocityY: 0,
+  facingX: 0,
+  facingY: 1,
+  walkTime: 0,
+};
 const batteries = [
   { x: 120, y: 120, collected: false },
   { x: 830, y: 125, collected: false },
@@ -91,18 +103,84 @@ function drawPlayer() {
   context.fillRect(player.x - 180, player.y - 180, 360, 360);
 
   context.beginPath();
-  context.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-  context.fillStyle = playerColor;
-  context.shadowColor = playerColor;
-  context.shadowBlur = 16;
+  context.ellipse(player.x, player.y + 8, 10, 5, 0, 0, Math.PI * 2);
+  context.fillStyle = "#05080bb0";
   context.fill();
+
+  const facingAngle = Math.atan2(player.facingY, player.facingX) + Math.PI / 2;
+  const step = Math.sin(player.walkTime) * 2.5;
+  context.save();
+  context.translate(player.x, player.y);
+  context.rotate(facingAngle);
+  context.scale(1.25, 1.25);
+  context.shadowColor = playerColor;
+  context.shadowBlur = 12;
+
+  context.lineCap = "round";
+  context.lineWidth = 4;
+  context.strokeStyle = "#b8b8b0";
+  context.beginPath();
+  context.moveTo(-3, 4);
+  context.lineTo(-4 - step, 11);
+  context.moveTo(3, 4);
+  context.lineTo(4 + step, 11);
+  context.stroke();
+
   context.shadowBlur = 0;
+  context.fillStyle = "#262d32";
+  context.fillRect(-7 - step, 9, 6, 4);
+  context.fillRect(2 + step, 9, 6, 4);
+
+  context.fillStyle = "#39434a";
+  context.fillRect(5, -5, 6, 10);
+  context.fillStyle = playerColor;
+  context.fillRect(7, -3, 2, 4);
+
+  context.lineWidth = 4;
+  context.strokeStyle = playerColor;
+  context.beginPath();
+  context.moveTo(-5, -4);
+  context.lineTo(-7, 2 + step);
+  context.moveTo(5, -4);
+  context.lineTo(7, 2 - step);
+  context.stroke();
+
+  context.fillStyle = playerColor;
+  context.beginPath();
+  context.moveTo(-5, -7);
+  context.lineTo(5, -7);
+  context.lineTo(6, 4);
+  context.lineTo(0, 7);
+  context.lineTo(-6, 4);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#e0c39a";
+  context.beginPath();
+  context.arc(0, -10, 4.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#d4a84e";
+  context.beginPath();
+  context.arc(0, -11, 5.5, Math.PI, Math.PI * 2);
+  context.lineTo(5.5, -10);
+  context.lineTo(-5.5, -10);
+  context.closePath();
+  context.fill();
+  context.fillRect(-6, -11, 12, 2);
+
+  context.restore();
 }
 
 function draw() {
   drawRoom();
   batteries.filter((battery) => !battery.collected).forEach(drawBattery);
   drawPlayer();
+}
+
+function approach(current, target, amount) {
+  if (current < target) return Math.min(current + amount, target);
+  return Math.max(current - amount, target);
 }
 
 function update(delta) {
@@ -114,8 +192,32 @@ function update(delta) {
   if (keys.has("arrowdown") || keys.has("s")) vertical += 1;
 
   const length = Math.hypot(horizontal, vertical) || 1;
-  player.x = Math.max(player.radius + 8, Math.min(WIDTH - player.radius - 8, player.x + (horizontal / length) * PLAYER_SPEED * delta));
-  player.y = Math.max(player.radius + 8, Math.min(HEIGHT - player.radius - 8, player.y + (vertical / length) * PLAYER_SPEED * delta));
+  const hasInput = horizontal !== 0 || vertical !== 0;
+  if (hasInput) {
+    player.facingX = horizontal / length;
+    player.facingY = vertical / length;
+  }
+
+  const targetVelocityX = (horizontal / length) * PLAYER_SPEED;
+  const targetVelocityY = (vertical / length) * PLAYER_SPEED;
+  const acceleration = hasInput ? PLAYER_ACCELERATION : PLAYER_FRICTION;
+  player.velocityX = approach(player.velocityX, targetVelocityX, acceleration * delta);
+  player.velocityY = approach(player.velocityY, targetVelocityY, acceleration * delta);
+
+  const nextX = player.x + player.velocityX * delta;
+  const nextY = player.y + player.velocityY * delta;
+  const minX = ARENA_INSET + player.radius;
+  const maxX = WIDTH - ARENA_INSET - player.radius;
+  const minY = ARENA_INSET + player.radius;
+  const maxY = HEIGHT - ARENA_INSET - player.radius;
+  player.x = Math.max(minX, Math.min(maxX, nextX));
+  player.y = Math.max(minY, Math.min(maxY, nextY));
+  if (player.x !== nextX) player.velocityX = 0;
+  if (player.y !== nextY) player.velocityY = 0;
+
+  if (Math.hypot(player.velocityX, player.velocityY) > 5) {
+    player.walkTime += delta * 11;
+  }
 
   batteries.forEach((battery) => {
     if (!battery.collected && Math.hypot(player.x - battery.x, player.y - battery.y) < player.radius + 15) {
@@ -157,6 +259,11 @@ function resetGame() {
   elapsed = 0;
   player.x = WIDTH / 2;
   player.y = HEIGHT / 2;
+  player.velocityX = 0;
+  player.velocityY = 0;
+  player.facingX = 0;
+  player.facingY = 1;
+  player.walkTime = 0;
   batteries.forEach((battery) => { battery.collected = false; });
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
   timeCount.textContent = "00:00";
