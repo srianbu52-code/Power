@@ -28,7 +28,12 @@
             <div class="menu-actions">
               <button class="menu-button primary-button" id="play-button" type="button">
                 <span class="button-icon" aria-hidden="true">▶</span>
-                <span>Play</span>
+                <span>Level 1: Tutorial</span>
+                <span class="button-arrow" aria-hidden="true">↗</span>
+              </button>
+              <button class="menu-button" id="survival-button" type="button">
+                <span class="button-icon text-icon" aria-hidden="true">!</span>
+                <span>Survival Run</span>
                 <span class="button-arrow" aria-hidden="true">↗</span>
               </button>
               <button class="menu-button" id="how-button" type="button">
@@ -57,8 +62,8 @@
             </div>
             <div class="mission-copy">
               <p class="card-label">YOUR OBJECTIVE</p>
-              <h2>Bring the lights back.</h2>
-              <p>Find five backup batteries in the dark. Keep your light close and watch your step.</p>
+              <h2>Repair one generator.</h2>
+              <p>Start with Level 1's repair tutorial, then unlock the larger Level 2 refinery. Choose Survival Run for the original challenge.</p>
             </div>
             <div class="card-rule"></div>
             <div class="survivor-summary">
@@ -79,11 +84,11 @@
           <div class="subpanel-card">
             <p class="eyebrow"><span class="eyebrow-line"></span> Field manual <span class="eyebrow-separator">/</span> 01</p>
             <h2 id="how-title">Stay in the light.</h2>
-            <p class="subpanel-description">The grid is down. Sweep the building and recover every backup battery to bring power back online.</p>
+            <p class="subpanel-description">Level 1 is a short repair tutorial. In Survival Run, recover all five backup batteries while managing the threats.</p>
             <div class="instruction-list">
               <div><span class="instruction-number">01</span><span class="instruction-key">W <small>▲</small></span><span>Move through the building with <b>WASD</b> or the arrow keys.</span></div>
-              <div><span class="instruction-number">02</span><span class="instruction-key battery-key">+</span><span>Touch a glowing battery to collect it. You need <b>all five</b>.</span></div>
-              <div><span class="instruction-number">03</span><span class="instruction-key">E</span><span>Approach a marked generator and <b>hold E</b> until the repair is complete.</span></div>
+              <div><span class="instruction-number">02</span><span class="instruction-key battery-key">+</span><span>In Survival Run, touch glowing batteries to collect them. You need <b>all five</b>.</span></div>
+              <div><span class="instruction-number">03</span><span class="instruction-key">E</span><span>Level 1 needs Generator 01. In Survival Run, repairs are optional; hold E at one for bonus points.</span></div>
               <div><span class="instruction-number">04</span><span class="instruction-key light-key">◉</span><span>Your flashlight points where you last moved. Sweep the dark to find your way.</span></div>
               <div><span class="instruction-number">05</span><span class="instruction-key danger-key">!</span><span>Keep threats in your light to make them back off. Contact drains health; hits grant brief protection.</span></div>
               <div><span class="instruction-number">06</span><span class="instruction-key battery-key">+</span><span>Earn 10 points per second survived, 250 per generator repair, and 1,000 for restoring the grid.</span></div>
@@ -116,11 +121,11 @@
       <section class="game-screen" id="game-screen" aria-label="Game" hidden>
         <header class="game-header">
           <div>
-            <p class="eyebrow">Municipal sector 07</p>
+            <p class="eyebrow" id="game-level-label">Municipal sector 07</p>
             <h1>Power Outage</h1>
           </div>
           <div class="game-stats" aria-live="polite">
-            <p>Backup batteries <strong id="battery-count">0 / 5</strong></p>
+            <p id="battery-stat">Backup batteries <strong id="battery-count">0 / 5</strong></p>
             <p>Survival <strong id="time-count">00:00</strong></p>
             <p>Score <strong id="score-count">0</strong></p>
             <div class="health-hud" id="health-hud">
@@ -133,6 +138,12 @@
             <button class="exit-button" id="menu-button" type="button">Main menu</button>
           </div>
         </header>
+
+        <aside class="level-objective" id="level-objective" aria-label="Level 1 objective" hidden>
+          <p>LEVEL 1 / TUTORIAL</p>
+          <strong id="level-objective-title">Repair the marked generator</strong>
+          <span id="level-objective-copy">Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.</span>
+        </aside>
 
         <section class="game-frame" aria-label="Game area">
           <canvas id="game-canvas" width="960" height="540" aria-label="Power Outage game. Use the arrow keys or WASD to move, and avoid hostile enemies."></canvas>
@@ -159,8 +170,13 @@
             <p class="eyebrow" id="overlay-eyebrow">Grid restored</p>
             <h2 id="overlay-title">Power restored!</h2>
             <p id="overlay-message"></p>
+            <div class="level-results" id="level-results" aria-label="Level results" hidden>
+              <p><span>FINAL SCORE</span><strong id="result-score">0</strong></p>
+              <p><span>GENERATORS REPAIRED</span><strong id="result-generators">0 / 1</strong></p>
+            </div>
             <div class="overlay-actions">
-              <button id="restart-button" type="button">Play again</button>
+              <button id="restart-button" type="button">Retry</button>
+              <button class="next-level-button" id="next-level-button" type="button" hidden>Next Level</button>
               <button class="exit-button" id="overlay-menu-button" type="button">Main menu</button>
             </div>
           </div>
@@ -168,7 +184,7 @@
 
         <footer class="game-footer">
           <p>Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
-          <p>Collect all 5 batteries <span aria-hidden="true">·</span> Hold <kbd>E</kbd> to repair</p>
+          <p id="objective-hint">Collect all 5 batteries <span aria-hidden="true">·</span> Hold <kbd>E</kbd> to repair</p>
         </footer>
       </section>
     </main>

@@ -4,6 +4,8 @@ const canvas = document.querySelector("#game-canvas");
 const context = canvas.getContext("2d");
 const mapCanvas = document.querySelector("#map-canvas");
 const mapContext = mapCanvas.getContext("2d");
+const levelObjectiveTitle = document.querySelector("#level-objective-title");
+const levelObjectiveCopy = document.querySelector("#level-objective-copy");
 const menuScreen = document.querySelector("#menu-screen");
 const gameScreen = document.querySelector("#game-screen");
 const menuMain = document.querySelector("#menu-main");
@@ -28,6 +30,14 @@ const protectionStatus = document.querySelector("#protection-status");
 const overlayEyebrow = document.querySelector("#overlay-eyebrow");
 const overlayTitle = document.querySelector("#overlay-title");
 const restartButton = document.querySelector("#restart-button");
+const levelResults = document.querySelector("#level-results");
+const resultScore = document.querySelector("#result-score");
+const resultGenerators = document.querySelector("#result-generators");
+const nextLevelButton = document.querySelector("#next-level-button");
+const batteryStat = document.querySelector("#battery-stat");
+const gameLevelLabel = document.querySelector("#game-level-label");
+const levelObjective = document.querySelector("#level-objective");
+const objectiveHint = document.querySelector("#objective-hint");
 const batteryCount = document.querySelector("#battery-count");
 const timeCount = document.querySelector("#time-count");
 const scoreCount = document.querySelector("#score-count");
@@ -49,8 +59,12 @@ if (!darknessContext) {
   throw new Error("This browser does not support the darkness layer required by the game.");
 }
 
-const WIDTH = canvas.width;
-const HEIGHT = canvas.height;
+let WIDTH = canvas.width;
+let HEIGHT = canvas.height;
+const DEFAULT_ARENA_WIDTH = 960;
+const DEFAULT_ARENA_HEIGHT = 540;
+const LEVEL_TWO_ARENA_WIDTH = 1280;
+const LEVEL_TWO_ARENA_HEIGHT = 720;
 const BATTERY_TOTAL = 5;
 const PLAYER_SPEED = 230;
 const PLAYER_ACCELERATION = 900;
@@ -64,6 +78,8 @@ const INVULNERABILITY_DURATION = 1.35;
 const SURVIVAL_POINTS_PER_SECOND = 10;
 const GENERATOR_REPAIR_SCORE = 250;
 const SUCCESSFUL_SURVIVAL_BONUS = 1000;
+const LEVEL_ONE_DETECTION_RADIUS = 80;
+const LEVEL_TWO_DETECTION_RADIUS = 220;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -119,6 +135,71 @@ const generators = [
   { id: "02", x: 558, y: 244, width: 48, height: 52, repaired: false, pulse: 0 },
   { id: "03", x: 836, y: 366, width: 52, height: 48, repaired: false, pulse: 0 },
 ];
+const levelTwoWalls = [
+  { x: 420, y: 24, width: 16, height: 172 },
+  { x: 420, y: 258, width: 16, height: 150 },
+  { x: 420, y: 476, width: 16, height: 220 },
+  { x: 850, y: 24, width: 16, height: 74 },
+  { x: 850, y: 152, width: 16, height: 242 },
+  { x: 850, y: 464, width: 16, height: 232 },
+  { x: 24, y: 340, width: 150, height: 16 },
+  { x: 246, y: 340, width: 164, height: 16 },
+  { x: 436, y: 340, width: 170, height: 16 },
+  { x: 688, y: 340, width: 150, height: 16 },
+  { x: 866, y: 340, width: 170, height: 16 },
+  { x: 1110, y: 340, width: 146, height: 16 },
+];
+const levelTwoObstacles = [
+  { x: 62, y: 198, width: 52, height: 42, kind: "cabinet" },
+  { x: 248, y: 62, width: 58, height: 42, kind: "panel" },
+  { x: 316, y: 250, width: 48, height: 46, kind: "crate" },
+  { x: 72, y: 448, width: 56, height: 48, kind: "crate" },
+  { x: 246, y: 520, width: 58, height: 42, kind: "cabinet" },
+  { x: 324, y: 436, width: 50, height: 44, kind: "crate" },
+  { x: 500, y: 180, width: 52, height: 46, kind: "crate" },
+  { x: 700, y: 76, width: 62, height: 42, kind: "panel" },
+  { x: 766, y: 230, width: 48, height: 50, kind: "cabinet" },
+  { x: 510, y: 274, width: 54, height: 42, kind: "crate" },
+  { x: 716, y: 454, width: 54, height: 46, kind: "crate" },
+  { x: 522, y: 592, width: 56, height: 42, kind: "cabinet" },
+  { x: 932, y: 172, width: 54, height: 46, kind: "cabinet" },
+  { x: 1112, y: 188, width: 58, height: 48, kind: "crate" },
+  { x: 1164, y: 62, width: 48, height: 42, kind: "panel" },
+  { x: 960, y: 258, width: 54, height: 44, kind: "crate" },
+  { x: 918, y: 448, width: 56, height: 48, kind: "crate" },
+  { x: 1086, y: 514, width: 54, height: 46, kind: "cabinet" },
+  { x: 1162, y: 614, width: 54, height: 44, kind: "crate" },
+];
+const levelTwoGenerators = [
+  { id: "01", x: 130, y: 80, width: 52, height: 42, repaired: false, pulse: 0 },
+  { id: "02", x: 540, y: 70, width: 52, height: 42, repaired: false, pulse: 0 },
+  { id: "03", x: 980, y: 70, width: 52, height: 42, repaired: false, pulse: 0 },
+  { id: "04", x: 110, y: 560, width: 52, height: 42, repaired: false, pulse: 0 },
+  { id: "05", x: 680, y: 560, width: 52, height: 42, repaired: false, pulse: 0 },
+];
+const levelTwoEnemies = [
+  {
+    id: "01", x: 300, y: 120, spawnX: 300, spawnY: 120, radius: 14,
+    velocityX: 0, velocityY: 0, facingX: 1, facingY: 0, walkPhase: 0, state: "patrol",
+    route: [{ x: 300, y: 120 }, { x: 370, y: 120 }, { x: 370, y: 180 }, { x: 300, y: 180 }], waypointIndex: 0,
+  },
+  {
+    id: "02", x: 640, y: 250, spawnX: 640, spawnY: 250, radius: 14,
+    velocityX: 0, velocityY: 0, facingX: 1, facingY: 0, walkPhase: 0, state: "patrol",
+    route: [{ x: 640, y: 250 }, { x: 790, y: 250 }, { x: 790, y: 300 }, { x: 640, y: 300 }], waypointIndex: 0,
+  },
+  {
+    id: "03", x: 1020, y: 450, spawnX: 1020, spawnY: 450, radius: 14,
+    velocityX: 0, velocityY: 0, facingX: -1, facingY: 0, walkPhase: 0, state: "patrol",
+    route: [{ x: 1020, y: 450 }, { x: 1190, y: 450 }, { x: 1190, y: 490 }, { x: 1020, y: 490 }], waypointIndex: 0,
+  },
+];
+const levelOnePatrol = [
+  { x: 420, y: 145 },
+  { x: 470, y: 145 },
+  { x: 470, y: 185 },
+  { x: 420, y: 185 },
+];
 const enemies = [
   {
     id: "01",
@@ -154,12 +235,25 @@ const enemies = [
   },
 ];
 const GENERATOR_INTERACTION_RADIUS = 72;
-const solidObjects = wallSegments.concat(obstacles, generators);
+const defaultEnemyConfigurations = enemies.map((enemy) => ({
+  spawnX: enemy.spawnX,
+  spawnY: enemy.spawnY,
+  route: enemy.route,
+}));
 const repairParticles = [];
 
+let levelGenerators = generators;
+let levelEnemies = enemies;
+let levelWalls = wallSegments;
+let levelObstacles = obstacles;
+let solidObjects = wallSegments.concat(obstacles, generators);
 let collected = 0;
 let elapsed = 0;
 let score = 0;
+let gameMode = "survival";
+let tutorialMode = false;
+let levelTwoMode = false;
+let levelComplete = false;
 let running = false;
 let previousFrame = 0;
 let animationFrameId = 0;
@@ -169,7 +263,119 @@ let repairProgress = 0;
 let interactionNotice = "";
 let interactionNoticeRemaining = 0;
 
+function configureLevel(mode) {
+  gameMode = mode;
+  tutorialMode = gameMode === "tutorial";
+  levelTwoMode = gameMode === "level2";
+  levelGenerators = tutorialMode ? [generators[0]] : levelTwoMode ? levelTwoGenerators : generators;
+  levelEnemies = tutorialMode ? [enemies[0]] : levelTwoMode ? levelTwoEnemies : enemies;
+  levelWalls = levelTwoMode ? levelTwoWalls : wallSegments;
+  levelObstacles = levelTwoMode ? levelTwoObstacles : obstacles;
+
+  const arenaWidth = levelTwoMode ? LEVEL_TWO_ARENA_WIDTH : DEFAULT_ARENA_WIDTH;
+  const arenaHeight = levelTwoMode ? LEVEL_TWO_ARENA_HEIGHT : DEFAULT_ARENA_HEIGHT;
+  if (canvas.width !== arenaWidth || canvas.height !== arenaHeight) {
+    canvas.width = arenaWidth;
+    canvas.height = arenaHeight;
+    darknessCanvas.width = arenaWidth;
+    darknessCanvas.height = arenaHeight;
+    WIDTH = arenaWidth;
+    HEIGHT = arenaHeight;
+  }
+  solidObjects = levelWalls.concat(levelObstacles, levelGenerators);
+
+  enemies.forEach((enemy, index) => {
+    const defaults = defaultEnemyConfigurations[index];
+    enemy.spawnX = tutorialMode && index === 0 ? 420 : defaults.spawnX;
+    enemy.spawnY = tutorialMode && index === 0 ? 145 : defaults.spawnY;
+    enemy.route = tutorialMode && index === 0 ? levelOnePatrol : defaults.route;
+  });
+  batteryStat.hidden = gameMode !== "survival";
+  levelObjective.hidden = gameMode === "survival";
+  gameLevelLabel.textContent = tutorialMode
+    ? "LEVEL 1 / TRAINING BAY"
+    : levelTwoMode ? "LEVEL 2 / REFINERY COMPLEX" : "SURVIVAL RUN / SECTOR 07";
+  levelObjectiveTitle.textContent = levelTwoMode ? "Repair all five generators" : "Repair the marked generator";
+  levelObjectiveCopy.textContent = levelTwoMode
+    ? "Explore the expanded refinery. Use the map to find all five generators; hold E near each until its repair bar fills. Watch the patrols."
+    : "Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.";
+  objectiveHint.textContent = tutorialMode
+    ? "Repair Generator 01: hold E nearby. Avoid the patrol."
+    : levelTwoMode ? "Repair all five generators. Hold E near each marked site."
+      : "Collect all 5 batteries. Hold E to repair.";
+  mapCanvas.setAttribute("aria-label", tutorialMode
+    ? "Map showing your location, generator 01 and one patrolling hostile"
+    : levelTwoMode
+      ? "Expanded map showing your location, five generators and three patrolling hostiles"
+      : "Map showing your location and three generator sites");
+  updateGeneratorCount();
+}
+
+function updateGeneratorCount() {
+  const repairedCount = levelGenerators.filter((generator) => generator.repaired).length;
+  generatorCount.textContent = tutorialMode
+    ? `OBJECTIVE ${repairedCount} / ${levelGenerators.length}`
+    : levelTwoMode ? `REPAIRED ${repairedCount} / ${levelGenerators.length}`
+      : `${repairedCount} / ${levelGenerators.length} ONLINE`;
+}
+
+function drawLevelTwoFloor() {
+  context.fillStyle = "#101719";
+  context.fillRect(0, 0, WIDTH, HEIGHT);
+  context.fillStyle = "#202b2d";
+  context.fillRect(24, 24, 386, 300);
+  context.fillRect(436, 24, 414, 300);
+  context.fillRect(866, 24, 390, 300);
+  context.fillRect(24, 356, 386, 340);
+  context.fillRect(436, 356, 414, 340);
+  context.fillRect(866, 356, 390, 340);
+  context.fillStyle = "#263739";
+  context.fillRect(436, 196, 414, 144);
+  context.fillStyle = "#302b24";
+  context.fillRect(36, 36, 34, 278);
+  context.fillRect(1200, 36, 36, 278);
+
+  context.strokeStyle = "#76909218";
+  context.lineWidth = 1;
+  for (let x = 28; x < WIDTH; x += 64) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x, HEIGHT);
+    context.stroke();
+  }
+  for (let y = 28; y < HEIGHT; y += 64) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(WIDTH, y);
+    context.stroke();
+  }
+
+  context.strokeStyle = "#c17d3c50";
+  context.lineWidth = 3;
+  context.setLineDash([12, 8]);
+  context.beginPath();
+  context.moveTo(60, 332);
+  context.lineTo(WIDTH - 60, 332);
+  context.moveTo(428, 64);
+  context.lineTo(428, HEIGHT - 64);
+  context.moveTo(858, 64);
+  context.lineTo(858, HEIGHT - 64);
+  context.stroke();
+  context.setLineDash([]);
+
+  context.fillStyle = "#a36b3822";
+  for (let x = 54; x < WIDTH - 40; x += 128) {
+    context.fillRect(x, 326, 38, 6);
+    context.fillRect(x + 54, 356, 38, 6);
+  }
+}
+
 function drawFloor() {
+  if (levelTwoMode) {
+    drawLevelTwoFloor();
+    return;
+  }
+
   context.fillStyle = "#11191b";
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
@@ -386,6 +592,40 @@ function drawEmergencyLight(x, y) {
   context.fillRect(x - 3, y - 2, 6, 4);
 }
 
+function drawLevelTwoDetails() {
+  drawDoorMarks(420, 196, 16, 62, true);
+  drawDoorMarks(420, 408, 16, 68, true);
+  drawDoorMarks(850, 98, 16, 54, true);
+  drawDoorMarks(850, 394, 16, 70, true);
+  drawDoorMarks(174, 340, 72, 16, false);
+  drawDoorMarks(606, 340, 82, 16, false);
+  drawDoorMarks(1036, 340, 74, 16, false);
+
+  drawRoomLabel(48, 42, "BOILER FLOOR", "L2-A");
+  drawRoomLabel(456, 42, "TURBINE HALL", "L2-B");
+  drawRoomLabel(884, 42, "COOLING BAY", "L2-C");
+  drawRoomLabel(48, 374, "FUEL STORAGE", "L2-D");
+  drawRoomLabel(456, 374, "PIPE GALLERY", "L2-E");
+  drawRoomLabel(884, 374, "SWITCHYARD", "L2-F");
+
+  drawEmergencyLight(54, 54);
+  drawEmergencyLight(1220, 54);
+  drawEmergencyLight(54, 662);
+  drawEmergencyLight(1220, 662);
+  drawEmergencyLight(640, 332);
+
+  context.strokeStyle = "#b0783c";
+  context.lineWidth = 2;
+  for (let x = 70; x < WIDTH - 80; x += 128) {
+    context.beginPath();
+    context.moveTo(x, 312);
+    context.lineTo(x + 32, 312);
+    context.moveTo(x + 12, 360);
+    context.lineTo(x + 44, 360);
+    context.stroke();
+  }
+}
+
 function drawRoom() {
   drawFloor();
 
@@ -396,9 +636,14 @@ function drawRoom() {
   context.lineWidth = 3;
   context.strokeRect(12, 12, WIDTH - 24, HEIGHT - 24);
 
-  wallSegments.forEach(drawWall);
-  obstacles.forEach(drawMachine);
-  generators.forEach(drawGenerator);
+  levelWalls.forEach(drawWall);
+  levelObstacles.forEach(drawMachine);
+  levelGenerators.forEach(drawGenerator);
+
+  if (levelTwoMode) {
+    drawLevelTwoDetails();
+    return;
+  }
 
   drawDoorMarks(310, 90, 16, 56, true);
   drawDoorMarks(310, 348, 16, 62, true);
@@ -591,7 +836,7 @@ function drawEnemy(enemy) {
 }
 
 function drawEnemyEyes() {
-  enemies.forEach((enemy) => {
+  levelEnemies.forEach((enemy) => {
     const sideX = -enemy.facingY;
     const sideY = enemy.facingX;
     const forwardX = enemy.facingX * 5;
@@ -611,8 +856,8 @@ function drawEnemyEyes() {
 
 function draw() {
   drawRoom();
-  batteries.filter((battery) => !battery.collected).forEach(drawBattery);
-  enemies.forEach(drawEnemy);
+  if (gameMode === "survival") batteries.filter((battery) => !battery.collected).forEach(drawBattery);
+  levelEnemies.forEach(drawEnemy);
   drawRepairParticles();
   drawPlayer();
   drawDarkness();
@@ -661,7 +906,7 @@ function drawDarkness() {
   darknessContext.globalCompositeOperation = "destination-out";
   eraseLight(player.x, player.y, 96, 1);
 
-  const repairedCount = generators.filter((generator) => generator.repaired).length;
+  const repairedCount = levelGenerators.filter((generator) => generator.repaired).length;
   const beamRadius = 196 + repairedCount * 22 + Math.sin(elapsed * 17) * 3;
   const facingAngle = Math.atan2(player.facingY, player.facingX) + Math.PI / 2;
   darknessContext.save();
@@ -692,29 +937,44 @@ function drawMinimap() {
   const mapY = (y) => mapArea.y + y * scaleY;
 
   mapContext.clearRect(0, 0, width, height);
-  mapContext.fillStyle = "#11191b";
+  mapContext.fillStyle = levelTwoMode ? "#101719" : "#11191b";
   mapContext.fillRect(0, 0, width, height);
-  mapContext.fillStyle = "#263033";
-  mapContext.fillRect(mapX(26), mapY(34), 278 * scaleX, 220 * scaleY);
-  mapContext.fillRect(mapX(656), mapY(34), 278 * scaleX, 220 * scaleY);
-  mapContext.fillRect(mapX(26), mapY(280), 278 * scaleX, 236 * scaleY);
-  mapContext.fillRect(mapX(656), mapY(280), 278 * scaleX, 236 * scaleY);
-  mapContext.fillStyle = "#20292c";
-  mapContext.fillRect(mapX(332), mapY(34), 280 * scaleX, 158 * scaleY);
-  mapContext.fillRect(mapX(332), mapY(364), 280 * scaleX, 152 * scaleY);
-  mapContext.fillStyle = "#182124";
-  mapContext.fillRect(mapX(332), mapY(222), 280 * scaleX, 110 * scaleY);
+  if (levelTwoMode) {
+    mapContext.fillStyle = "#263739";
+    [
+      { x: 24, y: 24, width: 386, height: 300 },
+      { x: 436, y: 24, width: 414, height: 300 },
+      { x: 866, y: 24, width: 390, height: 300 },
+      { x: 24, y: 356, width: 386, height: 340 },
+      { x: 436, y: 356, width: 414, height: 340 },
+      { x: 866, y: 356, width: 390, height: 340 },
+      { x: 436, y: 196, width: 414, height: 144 },
+    ].forEach((room) => {
+      mapContext.fillRect(mapX(room.x), mapY(room.y), room.width * scaleX, room.height * scaleY);
+    });
+  } else {
+    mapContext.fillStyle = "#263033";
+    mapContext.fillRect(mapX(26), mapY(34), 278 * scaleX, 220 * scaleY);
+    mapContext.fillRect(mapX(656), mapY(34), 278 * scaleX, 220 * scaleY);
+    mapContext.fillRect(mapX(26), mapY(280), 278 * scaleX, 236 * scaleY);
+    mapContext.fillRect(mapX(656), mapY(280), 278 * scaleX, 236 * scaleY);
+    mapContext.fillStyle = "#20292c";
+    mapContext.fillRect(mapX(332), mapY(34), 280 * scaleX, 158 * scaleY);
+    mapContext.fillRect(mapX(332), mapY(364), 280 * scaleX, 152 * scaleY);
+    mapContext.fillStyle = "#182124";
+    mapContext.fillRect(mapX(332), mapY(222), 280 * scaleX, 110 * scaleY);
+  }
 
   mapContext.fillStyle = "#566164";
-  wallSegments.forEach((wall) => {
+  levelWalls.forEach((wall) => {
     mapContext.fillRect(mapX(wall.x), mapY(wall.y), Math.max(2, wall.width * scaleX), Math.max(2, wall.height * scaleY));
   });
   mapContext.fillStyle = "#3c4849";
-  obstacles.forEach((obstacle) => {
+  levelObstacles.forEach((obstacle) => {
     mapContext.fillRect(mapX(obstacle.x), mapY(obstacle.y), obstacle.width * scaleX, obstacle.height * scaleY);
   });
 
-  generators.forEach((generator, index) => {
+  levelGenerators.forEach((generator, index) => {
     const x = mapX(generator.x + generator.width / 2);
     const y = mapY(generator.y + generator.height / 2);
     mapContext.beginPath();
@@ -731,7 +991,7 @@ function drawMinimap() {
     mapContext.fillText(String(index + 1), x, y);
   });
 
-  enemies.forEach((enemy) => {
+  levelEnemies.forEach((enemy) => {
     const x = mapX(enemy.x);
     const y = mapY(enemy.y);
     mapContext.beginPath();
@@ -775,13 +1035,13 @@ function collidesWithWorld(x, y, radius) {
 }
 
 function collidesWithEnemies(x, y, radius) {
-  return enemies.some((enemy) => Math.hypot(x - enemy.x, y - enemy.y) < radius + enemy.radius);
+  return levelEnemies.some((enemy) => Math.hypot(x - enemy.x, y - enemy.y) < radius + enemy.radius);
 }
 
 function canEnemyMove(enemy, x, y) {
   if (collidesWithWorld(x, y, enemy.radius)) return false;
   if (Math.hypot(x - player.x, y - player.y) < enemy.radius + player.radius) return false;
-  return !enemies.some((other) => other !== enemy
+  return !levelEnemies.some((other) => other !== enemy
     && Math.hypot(x - other.x, y - other.y) < enemy.radius + other.radius);
 }
 
@@ -806,16 +1066,19 @@ function isEnemyIlluminated(enemy) {
   const lateral = Math.abs(offsetX * player.facingY - offsetY * player.facingX);
   if (forward > -60 && forward < 225 && lateral < 48 + Math.max(0, forward) * 0.3) return true;
 
-  return generators.some((generator) => generator.repaired
+  return levelGenerators.some((generator) => generator.repaired
     && Math.hypot(enemy.x - (generator.x + generator.width / 2), enemy.y - (generator.y + generator.height / 2)) < 100);
 }
 
 function updateEnemies(delta) {
-  enemies.forEach((enemy) => {
+  levelEnemies.forEach((enemy) => {
     const distanceToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
     const illuminated = isEnemyIlluminated(enemy);
     const inDarkness = !illuminated;
-    const canSeePlayer = distanceToPlayer < ENEMY_DETECTION_RADIUS
+    const detectionRadius = tutorialMode
+      ? LEVEL_ONE_DETECTION_RADIUS
+      : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
+    const canSeePlayer = distanceToPlayer < detectionRadius
       && hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
     let targetX;
     let targetY;
@@ -832,12 +1095,12 @@ function updateEnemies(delta) {
       const directionY = (enemy.y - player.y) / (distanceToPlayer || 1);
       targetX = enemy.x + directionX * 100;
       targetY = enemy.y + directionY * 100;
-      speed = 72;
+      speed = tutorialMode ? 48 : levelTwoMode ? 64 : 72;
     } else if (inDarkness && canSeePlayer) {
       enemy.state = "hunt";
       targetX = player.x;
       targetY = player.y;
-      speed = 92;
+      speed = tutorialMode ? 56 : levelTwoMode ? 76 : 92;
     } else {
       enemy.state = "patrol";
       const waypoint = enemy.route[enemy.waypointIndex];
@@ -847,7 +1110,9 @@ function updateEnemies(delta) {
       const nextWaypoint = enemy.route[enemy.waypointIndex];
       targetX = nextWaypoint.x;
       targetY = nextWaypoint.y;
-      speed = inDarkness ? 42 : 24;
+      speed = tutorialMode
+        ? (inDarkness ? 30 : 18)
+        : levelTwoMode ? (inDarkness ? 36 : 24) : (inDarkness ? 42 : 24);
     }
 
     const directionX = targetX - enemy.x;
@@ -883,7 +1148,7 @@ function updateEnemies(delta) {
 }
 
 function updateThreatAlert() {
-  const hunters = enemies
+  const hunters = levelEnemies
     .filter((enemy) => enemy.state === "hunt")
     .map((enemy) => ({
       enemy,
@@ -900,6 +1165,9 @@ function updateThreatAlert() {
 
   const offsetX = nearest.enemy.x - player.x;
   const offsetY = nearest.enemy.y - player.y;
+  const detectionRadius = tutorialMode
+    ? LEVEL_ONE_DETECTION_RADIUS
+    : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
   const direction = Math.abs(offsetX) > Math.abs(offsetY)
     ? (offsetX < 0 ? "WEST" : "EAST")
     : (offsetY < 0 ? "NORTH" : "SOUTH");
@@ -907,8 +1175,9 @@ function updateThreatAlert() {
     ? "HOSTILE CLOSE"
     : nearest.distance < 160 ? "HOSTILE CLOSING" : "HOSTILE DETECTED";
   threatDirection.textContent = `APPROACHING FROM THE ${direction}`;
-  threatMeterFill.style.width = `${Math.max(0, 100 - (nearest.distance / ENEMY_DETECTION_RADIUS) * 100)}%`;
-  threatAlert.classList.toggle("critical", nearest.distance < 110);
+  threatMeterFill.style.width = `${Math.max(0, 100 - (nearest.distance / detectionRadius) * 100)}%`;
+  const criticalDistance = tutorialMode ? 45 : levelTwoMode ? 80 : 110;
+  threatAlert.classList.toggle("critical", nearest.distance < criticalDistance);
   threatAlert.hidden = false;
 }
 
@@ -936,9 +1205,31 @@ function addScore(points) {
   scoreCount.textContent = String(score);
 }
 
+function showLevelResult(victory) {
+  levelComplete = victory;
+  running = false;
+  keys.clear();
+  interactionPrompt.hidden = true;
+  threatAlert.hidden = true;
+  const levelNumber = levelTwoMode ? 2 : 1;
+  overlayEyebrow.textContent = `LEVEL ${levelNumber} / ${victory ? "VICTORY" : "DEFEAT"}`;
+  overlayTitle.textContent = victory ? `Level ${levelNumber} complete!` : `Level ${levelNumber} failed`;
+  overlayMessage.textContent = victory
+    ? `All ${levelGenerators.length} generators restored in ${formatTime(elapsed)}. Final score: ${score}.`
+    : `You survived ${formatTime(elapsed)} and repaired ${levelGenerators.filter((generator) => generator.repaired).length} of ${levelGenerators.length} generators. Final score: ${score}.`;
+  resultScore.textContent = String(score);
+  const completedGenerators = levelGenerators.filter((generator) => generator.repaired).length;
+  resultGenerators.textContent = `${completedGenerators} / ${levelGenerators.length}`;
+  levelResults.hidden = false;
+  nextLevelButton.hidden = !tutorialMode;
+  nextLevelButton.textContent = "Next Level";
+  restartButton.textContent = "Retry";
+  overlay.hidden = false;
+}
+
 function handleEnemyContact() {
   if (player.health <= 0 || player.invulnerabilityRemaining > 0) return;
-  const attacker = enemies.find((enemy) => enemy.state === "hunt"
+  const attacker = levelEnemies.find((enemy) => enemy.state === "hunt"
     && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= player.radius + enemy.radius + 1.5);
   if (!attacker) return;
 
@@ -948,8 +1239,15 @@ function handleEnemyContact() {
   updateHealthHud();
 
   if (player.health === 0) {
+    if (tutorialMode || levelTwoMode) {
+      showLevelResult(false);
+      return;
+    }
+
     running = false;
     keys.clear();
+    levelResults.hidden = true;
+    nextLevelButton.hidden = true;
     overlayEyebrow.textContent = "Survivor down";
     overlayTitle.textContent = "Caught in the dark";
     overlayMessage.textContent = `You survived ${formatTime(elapsed)} and scored ${score}. The hostiles overwhelmed you; keep them out of your light and try again.`;
@@ -963,7 +1261,7 @@ function handleEnemyContact() {
 function getNearbyGenerator() {
   let nearest = null;
   let nearestDistance = GENERATOR_INTERACTION_RADIUS;
-  generators.forEach((generator) => {
+  levelGenerators.forEach((generator) => {
     if (generator.repaired) return;
     const distance = Math.hypot(
       player.x - (generator.x + generator.width / 2),
@@ -1009,8 +1307,7 @@ function completeGeneratorRepair(generator) {
   addScore(GENERATOR_REPAIR_SCORE);
   repairTarget = null;
   repairProgress = 0;
-  const repairedCount = generators.filter((site) => site.repaired).length;
-  generatorCount.textContent = `${repairedCount} / ${generators.length} ONLINE`;
+  updateGeneratorCount();
 
   const centerX = generator.x + generator.width / 2;
   const centerY = generator.y + generator.height / 2;
@@ -1145,15 +1442,17 @@ function update(delta) {
     player.walkTime += delta * 11;
   }
 
-  batteries.forEach((battery) => {
-    if (!battery.collected && Math.hypot(player.x - battery.x, player.y - battery.y) < player.radius + 15) {
-      battery.collected = true;
-      collected += 1;
-      batteryCount.textContent = `${collected} / ${BATTERY_TOTAL}`;
-    }
-  });
+  if (gameMode === "survival") {
+    batteries.forEach((battery) => {
+      if (!battery.collected && Math.hypot(player.x - battery.x, player.y - battery.y) < player.radius + 15) {
+        battery.collected = true;
+        collected += 1;
+        batteryCount.textContent = `${collected} / ${BATTERY_TOTAL}`;
+      }
+    });
+  }
 
-  generators.forEach((generator) => {
+  levelGenerators.forEach((generator) => {
     generator.pulse = Math.max(0, generator.pulse - delta);
   });
   updateRepairParticles(delta);
@@ -1164,9 +1463,14 @@ function update(delta) {
   if (survivedSeconds > 0) addScore(survivedSeconds * SURVIVAL_POINTS_PER_SECOND);
   timeCount.textContent = formatTime(elapsed);
 
-  if (collected === BATTERY_TOTAL) {
+  if ((tutorialMode || levelTwoMode) && levelGenerators.every((generator) => generator.repaired)) {
+    if (levelTwoMode) addScore(SUCCESSFUL_SURVIVAL_BONUS);
+    showLevelResult(true);
+  } else if (gameMode === "survival" && collected === BATTERY_TOTAL) {
     addScore(SUCCESSFUL_SURVIVAL_BONUS);
     running = false;
+    levelResults.hidden = true;
+    nextLevelButton.hidden = true;
     overlayEyebrow.textContent = "Grid restored";
     overlayTitle.textContent = "Power restored!";
     overlayMessage.textContent = `Grid restored after ${formatTime(elapsed)}. Survival bonus: +${SUCCESSFUL_SURVIVAL_BONUS}. Final score: ${score}.`;
@@ -1196,22 +1500,23 @@ function resetGame() {
   collected = 0;
   elapsed = 0;
   score = 0;
-  player.x = WIDTH / 2;
-  player.y = HEIGHT / 2;
+  levelComplete = false;
+  player.x = tutorialMode ? 522 : levelTwoMode ? 95 : WIDTH / 2;
+  player.y = tutorialMode ? 100 : levelTwoMode ? 110 : HEIGHT / 2;
   player.velocityX = 0;
   player.velocityY = 0;
-  player.facingX = 0;
-  player.facingY = 1;
+  player.facingX = tutorialMode || levelTwoMode ? 1 : 0;
+  player.facingY = tutorialMode || levelTwoMode ? 0 : 1;
   player.walkTime = 0;
   player.health = MAX_HEALTH;
   player.invulnerabilityRemaining = 0;
   player.damageFlashRemaining = 0;
   batteries.forEach((battery) => { battery.collected = false; });
-  generators.forEach((generator) => {
+  generators.concat(levelTwoGenerators).forEach((generator) => {
     generator.repaired = false;
     generator.pulse = 0;
   });
-  enemies.forEach((enemy) => {
+  enemies.concat(levelTwoEnemies).forEach((enemy) => {
     enemy.x = enemy.spawnX;
     enemy.y = enemy.spawnY;
     enemy.velocityX = 0;
@@ -1229,7 +1534,9 @@ function resetGame() {
   interactionNoticeRemaining = 0;
   batteryCount.textContent = `0 / ${BATTERY_TOTAL}`;
   scoreCount.textContent = "0";
-  generatorCount.textContent = `0 / ${generators.length} ONLINE`;
+  updateGeneratorCount();
+  levelResults.hidden = true;
+  nextLevelButton.hidden = true;
   repairProgressFill.style.width = "0%";
   threatAlert.hidden = true;
   healthHud.classList.remove("warning", "low", "protected");
@@ -1238,8 +1545,10 @@ function resetGame() {
   timeCount.textContent = "00:00";
 }
 
-function startGame() {
-  if (collected === BATTERY_TOTAL || player.health <= 0) resetGame();
+function startGame(mode) {
+  const modeChanged = gameMode !== mode;
+  configureLevel(mode);
+  if (modeChanged || collected === BATTERY_TOTAL || player.health <= 0 || levelComplete) resetGame();
   menuScreen.hidden = true;
   gameScreen.hidden = false;
   overlay.hidden = true;
@@ -1273,7 +1582,8 @@ function returnToMenu() {
   showMenuPanel(menuMain);
 }
 
-document.querySelector("#play-button").addEventListener("click", startGame);
+document.querySelector("#play-button").addEventListener("click", () => startGame("tutorial"));
+document.querySelector("#survival-button").addEventListener("click", () => startGame("survival"));
 document.querySelector("#how-button").addEventListener("click", () => showMenuPanel(howPanel));
 document.querySelector("#select-button").addEventListener("click", () => showMenuPanel(selectPanel));
 document.querySelectorAll("[data-menu-back]").forEach((button) => {
@@ -1297,7 +1607,10 @@ document.querySelectorAll("[data-survivor]").forEach((button) => {
   });
 });
 
-document.querySelector("#restart-button").addEventListener("click", startGame);
+document.querySelector("#restart-button").addEventListener("click", () => {
+  startGame(gameMode);
+});
+nextLevelButton.addEventListener("click", () => startGame("level2"));
 document.querySelector("#menu-button").addEventListener("click", returnToMenu);
 document.querySelector("#overlay-menu-button").addEventListener("click", returnToMenu);
 

@@ -756,6 +756,34 @@ button {
   margin-bottom: 20px;
 }
 
+.level-objective {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 13px;
+  border-left: 2px solid #e6b64e;
+  padding: 10px 14px;
+  background: #141a1d;
+}
+
+.level-objective p {
+  margin: 0;
+  color: #d7ad50;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.level-objective strong {
+  color: #f0eee7;
+  font-size: 0.9rem;
+}
+
+.level-objective span {
+  color: #aeb4b1;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
 .game-header .eyebrow {
   margin-bottom: 6px;
 }
@@ -916,8 +944,40 @@ canvas {
   line-height: 1.6;
 }
 
+.level-results {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: -4px 0 18px;
+}
+
+.level-results p {
+  display: grid;
+  min-width: 120px;
+  gap: 4px;
+  margin: 0;
+  border: 1px solid #ffffff24;
+  padding: 8px 12px;
+  background: #111820;
+}
+
+.level-results span {
+  color: #9da8ae;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.level-results strong {
+  color: #f3c969;
+  font-size: 1rem;
+}
+
 .overlay-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }
 
@@ -933,6 +993,20 @@ canvas {
 
 .overlay-actions button:first-child:hover {
   background: #ffda84;
+}
+
+.overlay-actions .next-level-button {
+  border: 1px solid #d5aa4b;
+  border-radius: 2px;
+  padding: 10px 18px;
+  background: #182326;
+  color: #f3d37e;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.overlay-actions .next-level-button:hover {
+  background: #253334;
 }
 
 .game-footer {
