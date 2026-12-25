@@ -670,6 +670,58 @@ button {
   width: min(100%, 520px);
 }
 
+.level-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.level-option {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #ffffff1e;
+  border-radius: 2px;
+  padding: 8px 10px;
+  background: #111820d9;
+  color: #c8cbc5;
+  cursor: pointer;
+  text-align: left;
+}
+
+.level-option:hover,
+.level-option:focus-visible {
+  border-color: #d8ad4a8a;
+  background: #1b201f;
+  outline: 2px solid #e6b64e;
+  outline-offset: 1px;
+}
+
+.level-option span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 1px solid #bd9144;
+  color: #e6b64e;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.level-option strong {
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 520px) {
+  .level-options {
+    grid-template-columns: 1fr;
+  }
+}
+
 .survivor-options {
   display: grid;
   gap: 8px;

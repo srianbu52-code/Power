@@ -46,6 +46,7 @@ const restartButton = document.querySelector("#restart-button");
 const levelResults = document.querySelector("#level-results");
 const resultScore = document.querySelector("#result-score");
 const resultGenerators = document.querySelector("#result-generators");
+const resultGeneratorsLabel = document.querySelector("#result-generators-label");
 const nextLevelButton = document.querySelector("#next-level-button");
 const batteryStat = document.querySelector("#battery-stat");
 const generatorStat = document.querySelector("#generator-stat");
@@ -546,7 +547,8 @@ function configureLevel(mode) {
   levelObjective.setAttribute("aria-label", tutorialMode ? "Level 1 objective"
     : levelTwoMode ? "Level 2 objective"
       : levelThreeMode ? "Level 3 objective"
-        : levelFourMode ? "Level 4 objective" : "Level 5 objective");
+        : levelFourMode ? "Level 4 objective"
+          : levelFiveMode ? "Level 5 objective" : "Survival objective");
   levelObjective.querySelector("p").textContent = levelFiveMode
     ? "LEVEL 5 / LAST POWER SOURCE"
     : levelFourMode ? "LEVEL 4 / TOTAL BLACKOUT"
@@ -640,9 +642,11 @@ function updateGeneratorCount() {
     : levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode ? `STAGES ${repairedCount} / ${levelGenerators.length}`
       : `${repairedCount} / ${levelGenerators.length} ONLINE`;
   generatorStatCount.textContent = `${repairedCount} / ${levelGenerators.length}`;
-  generatorObjectiveProgress.hidden = !levelTwoMode && !levelThreeMode && !levelFourMode;
+  generatorObjectiveProgress.hidden = !levelTwoMode && !levelThreeMode && !levelFourMode && !levelFiveMode;
   generatorObjectiveList.hidden = !levelTwoMode;
-  generatorObjectiveCount.textContent = `${repairedCount} / ${levelGenerators.length} RESTORED`;
+  generatorObjectiveCount.textContent = levelFiveMode
+    ? `${repairedCount} / ${levelGenerators.length} STAGES`
+    : `${repairedCount} / ${levelGenerators.length} RESTORED`;
   generatorObjectiveFill.style.width = `${(repairedCount / levelGenerators.length) * 100}%`;
   generatorObjectiveTrack.setAttribute("aria-valuenow", String(repairedCount));
   generatorObjectiveTrack.setAttribute("aria-valuemax", String(levelGenerators.length));
@@ -2215,16 +2219,27 @@ function showLevelResult(victory) {
   threatAlert.hidden = true;
   const levelNumber = levelFiveMode ? 5 : levelFourMode ? 4 : levelThreeMode ? 3 : levelTwoMode ? 2 : 1;
   overlayEyebrow.textContent = `LEVEL ${levelNumber} / ${victory ? "VICTORY" : "DEFEAT"}`;
-  overlayTitle.textContent = victory ? `Level ${levelNumber} complete!` : `Level ${levelNumber} failed`;
-  overlayMessage.textContent = victory
-    ? `All ${levelGenerators.length} generators restored in ${formatTime(elapsed)}. Final score: ${score}.`
-    : `You survived ${formatTime(elapsed)} and repaired ${levelGenerators.filter((generator) => generator.repaired).length} of ${levelGenerators.length} generators. Final score: ${score}.`;
+  if (victory && levelFiveMode) {
+    overlayEyebrow.textContent = "FINAL LEVEL / VICTORY";
+    overlayTitle.textContent = "Congratulations!";
+    overlayMessage.textContent = `You restored the Last Power Source and completed all 5 levels in ${formatTime(elapsed)}. Final score: ${score}. The grid is secure.`;
+  } else {
+    overlayTitle.textContent = victory ? `Level ${levelNumber} complete!` : `Level ${levelNumber} failed`;
+    overlayMessage.textContent = victory
+      ? `All ${levelGenerators.length} objectives restored in ${formatTime(elapsed)}. Final score: ${score}.`
+      : `You survived ${formatTime(elapsed)} and completed ${levelGenerators.filter((generator) => generator.repaired).length} of ${levelGenerators.length} objectives. Final score: ${score}.`;
+  }
   resultScore.textContent = String(score);
   const completedGenerators = levelGenerators.filter((generator) => generator.repaired).length;
   resultGenerators.textContent = `${completedGenerators} / ${levelGenerators.length}`;
+  resultGeneratorsLabel.textContent = levelFiveMode ? "REPAIR STAGES" : "GENERATORS REPAIRED";
   levelResults.hidden = false;
-  nextLevelButton.hidden = !tutorialMode && !levelTwoMode && !levelThreeMode && !levelFourMode;
-  nextLevelButton.textContent = "Next Level";
+  nextLevelButton.hidden = !victory || levelFiveMode
+    || (!tutorialMode && !levelTwoMode && !levelThreeMode && !levelFourMode);
+  nextLevelButton.textContent = levelFourMode ? "Next: Level 5"
+    : levelThreeMode ? "Next: Level 4"
+      : levelTwoMode ? "Next: Level 3"
+        : "Next: Level 2";
   restartButton.textContent = "Retry";
   overlay.hidden = false;
 }
@@ -2539,7 +2554,7 @@ function formatTime(seconds) {
 function frame(timestamp) {
   animationFrameId = 0;
   if (!running) return;
-  const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
+  const delta = Math.max(0, Math.min((timestamp - previousFrame) / 1000, 0.05));
   previousFrame = timestamp;
   update(delta);
   draw();
@@ -2695,6 +2710,9 @@ document.querySelector("#play-button").addEventListener("click", () => startGame
 document.querySelector("#level3-button").addEventListener("click", () => startGame("level3"));
 document.querySelector("#level4-button").addEventListener("click", () => startGame("level4"));
 document.querySelector("#level5-button").addEventListener("click", () => startGame("level5"));
+document.querySelectorAll("[data-level-mode]").forEach((button) => {
+  button.addEventListener("click", () => startGame(button.dataset.levelMode));
+});
 document.querySelector("#survival-button").addEventListener("click", () => startGame("survival"));
 document.querySelector("#how-button").addEventListener("click", () => showMenuPanel(howPanel));
 document.querySelector("#select-button").addEventListener("click", () => showMenuPanel(selectPanel));
@@ -2723,9 +2741,10 @@ document.querySelector("#restart-button").addEventListener("click", () => {
   startGame(gameMode);
 });
 nextLevelButton.addEventListener("click", () => startGame(
-  levelTwoMode ? "level3"
-    : levelThreeMode ? "level4"
-      : levelFourMode ? "level5" : "level2",
+  tutorialMode ? "level2"
+    : levelTwoMode ? "level3"
+      : levelThreeMode ? "level4"
+        : levelFourMode ? "level5" : gameMode,
 ));
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);

@@ -115,9 +115,16 @@
 
         <section class="menu-subpanel" id="select-panel" aria-labelledby="select-title" hidden>
           <div class="subpanel-card selection-card">
-            <p class="eyebrow"><span class="eyebrow-line"></span> Crew assignment <span class="eyebrow-separator">/</span> 02</p>
-            <h2 id="select-title">Choose your survivor.</h2>
-            <p class="subpanel-description">Pick who heads into the dark. Your choice sets your field-light color.</p>
+            <p class="eyebrow"><span class="eyebrow-line"></span> Level and crew selection <span class="eyebrow-separator">/</span> 02</p>
+            <h2 id="select-title">Choose a level and survivor.</h2>
+            <p class="subpanel-description">Select any level to play it immediately. Your survivor choice sets the field-light color.</p>
+            <div class="level-options" role="group" aria-label="Choose a level">
+              <button class="level-option" data-level-mode="tutorial" type="button"><span>01</span><strong>Level 1: Tutorial</strong></button>
+              <button class="level-option" data-level-mode="level2" type="button"><span>02</span><strong>Level 2: Refinery</strong></button>
+              <button class="level-option" data-level-mode="level3" type="button"><span>03</span><strong>Level 3: Generator Crisis</strong></button>
+              <button class="level-option" data-level-mode="level4" type="button"><span>04</span><strong>Level 4: Total Blackout</strong></button>
+              <button class="level-option" data-level-mode="level5" type="button"><span>05</span><strong>Level 5: Last Power Source</strong></button>
+            </div>
             <div class="survivor-options" role="group" aria-label="Choose a survivor">
               <button class="survivor-option selected" data-survivor="Rook" data-initial="R" data-color="#f2bd5b" aria-pressed="true" type="button">
                 <span class="option-avatar rook-avatar">R</span><span><strong>Rook</strong><small>Field mechanic</small></span><span class="option-check" aria-hidden="true">✓</span>
@@ -213,7 +220,7 @@
             <p id="overlay-message"></p>
             <div class="level-results" id="level-results" aria-label="Level results" hidden>
               <p><span>FINAL SCORE</span><strong id="result-score">0</strong></p>
-              <p><span>GENERATORS REPAIRED</span><strong id="result-generators">0 / 1</strong></p>
+              <p><span id="result-generators-label">GENERATORS REPAIRED</span><strong id="result-generators">0 / 1</strong></p>
             </div>
             <div class="overlay-actions">
               <button id="restart-button" type="button">Retry</button>
