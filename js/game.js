@@ -227,17 +227,15 @@ const levelTwoGenerators = [
   { id: "05", x: 680, y: 560, width: 52, height: 42, repaired: false, pulse: 0 },
 ];
 const levelThreeWalls = [
-  { x: 360, y: 24, width: 18, height: 220 },
-  { x: 360, y: 318, width: 18, height: 378 },
-  { x: 720, y: 24, width: 18, height: 160 },
-  { x: 720, y: 258, width: 18, height: 170 },
-  { x: 720, y: 502, width: 18, height: 194 },
-  { x: 1080, y: 24, width: 18, height: 274 },
-  { x: 1080, y: 372, width: 18, height: 324 },
-  { x: 24, y: 282, width: 160, height: 16 },
-  { x: 258, y: 282, width: 102, height: 16 },
-  { x: 378, y: 282, width: 342, height: 16 },
-  { x: 738, y: 282, width: 342, height: 16 },
+  { x: 360, y: 24, width: 18, height: 166 },
+  { x: 360, y: 290, width: 18, height: 140 },
+  { x: 360, y: 530, width: 18, height: 166 },
+  { x: 720, y: 24, width: 18, height: 126 },
+  { x: 720, y: 250, width: 18, height: 160 },
+  { x: 720, y: 510, width: 18, height: 186 },
+  { x: 1080, y: 24, width: 18, height: 166 },
+  { x: 1080, y: 290, width: 18, height: 140 },
+  { x: 1080, y: 530, width: 18, height: 166 },
 ];
 const levelThreeObstacles = [
   { x: 86, y: 118, width: 72, height: 48, kind: "tank" },
@@ -280,20 +278,14 @@ const levelThreeHazards = [
   { name: "POWER SURGE", x: 760, y: 430, width: 170, height: 120 },
 ];
 const levelFourWalls = [
-  { x: 320, y: 24, width: 18, height: 190 },
-  { x: 320, y: 286, width: 18, height: 410 },
-  { x: 640, y: 24, width: 18, height: 300 },
-  { x: 640, y: 396, width: 18, height: 300 },
-  { x: 960, y: 24, width: 18, height: 220 },
-  { x: 960, y: 316, width: 18, height: 380 },
-  { x: 24, y: 214, width: 296, height: 16 },
-  { x: 338, y: 214, width: 302, height: 16 },
-  { x: 658, y: 214, width: 302, height: 16 },
-  { x: 978, y: 214, width: 278, height: 16 },
-  { x: 24, y: 476, width: 296, height: 16 },
-  { x: 338, y: 476, width: 302, height: 16 },
-  { x: 658, y: 476, width: 302, height: 16 },
-  { x: 978, y: 476, width: 278, height: 16 },
+  { x: 320, y: 24, width: 18, height: 136 },
+  { x: 320, y: 260, width: 18, height: 130 },
+  { x: 320, y: 490, width: 18, height: 130 },
+  { x: 640, y: 24, width: 18, height: 196 },
+  { x: 640, y: 420, width: 18, height: 276 },
+  { x: 960, y: 24, width: 18, height: 136 },
+  { x: 960, y: 260, width: 18, height: 130 },
+  { x: 960, y: 500, width: 18, height: 140 },
 ];
 const levelFourObstacles = [
   { x: 74, y: 100, width: 68, height: 48, kind: "cabinet" },
@@ -339,20 +331,14 @@ const levelFourDarknessZones = [
   { name: "EAST BLACKOUT", x: 1000, y: 300, width: 220, height: 150 },
 ];
 const levelFiveWalls = [
-  { x: 300, y: 24, width: 18, height: 210 },
-  { x: 300, y: 308, width: 18, height: 388 },
-  { x: 610, y: 24, width: 18, height: 290 },
-  { x: 610, y: 388, width: 18, height: 308 },
-  { x: 920, y: 24, width: 18, height: 190 },
-  { x: 920, y: 288, width: 18, height: 408 },
-  { x: 24, y: 234, width: 276, height: 16 },
-  { x: 318, y: 234, width: 292, height: 16 },
-  { x: 628, y: 234, width: 292, height: 16 },
-  { x: 938, y: 234, width: 318, height: 16 },
-  { x: 24, y: 520, width: 276, height: 16 },
-  { x: 318, y: 520, width: 292, height: 16 },
-  { x: 628, y: 520, width: 292, height: 16 },
-  { x: 938, y: 520, width: 318, height: 16 },
+  { x: 300, y: 24, width: 18, height: 164 },
+  { x: 300, y: 284, width: 18, height: 142 },
+  { x: 300, y: 520, width: 18, height: 176 },
+  { x: 610, y: 24, width: 18, height: 220 },
+  { x: 610, y: 414, width: 18, height: 282 },
+  { x: 920, y: 24, width: 18, height: 164 },
+  { x: 920, y: 284, width: 18, height: 142 },
+  { x: 920, y: 520, width: 18, height: 176 },
 ];
 const levelFiveObstacles = [
   { x: 70, y: 118, width: 72, height: 52, kind: "tank" },
@@ -890,6 +876,16 @@ function drawLevelThreeFloor() {
   context.fillRect(24, 298, 336, 398);
   context.fillRect(378, 298, 342, 398);
   context.fillRect(738, 298, 518, 398);
+  [
+    { x: 330, y: 190, width: 78, height: 100 },
+    { x: 690, y: 150, width: 78, height: 100 },
+    { x: 1050, y: 190, width: 78, height: 100 },
+    { x: 330, y: 430, width: 78, height: 100 },
+    { x: 690, y: 410, width: 78, height: 100 },
+    { x: 1050, y: 430, width: 78, height: 100 },
+  ].forEach((corridor) => {
+    context.fillRect(corridor.x, corridor.y, corridor.width, corridor.height);
+  });
 
   context.strokeStyle = "#91a5a218";
   context.lineWidth = 1;
@@ -1718,6 +1714,12 @@ function drawMinimap() {
       { x: 24, y: 298, width: 336, height: 398 },
       { x: 378, y: 298, width: 342, height: 398 },
       { x: 738, y: 298, width: 518, height: 398 },
+      { x: 330, y: 190, width: 78, height: 100 },
+      { x: 690, y: 150, width: 78, height: 100 },
+      { x: 1050, y: 190, width: 78, height: 100 },
+      { x: 330, y: 430, width: 78, height: 100 },
+      { x: 690, y: 410, width: 78, height: 100 },
+      { x: 1050, y: 430, width: 78, height: 100 },
     ].forEach((room) => {
       mapContext.fillRect(mapX(room.x), mapY(room.y), room.width * scaleX, room.height * scaleY);
     });
@@ -2321,7 +2323,7 @@ function getNearbyGenerator() {
       player.x - (generator.x + generator.width / 2),
       player.y - (generator.y + generator.height / 2),
     );
-    if (distance <= nearestDistance) {
+    if (distance <= nearestDistance && (nearest === null || distance < nearestDistance)) {
       nearest = generator;
       nearestDistance = distance;
     }
@@ -2494,25 +2496,31 @@ function update(delta) {
   player.velocityX = approach(player.velocityX, targetVelocityX, acceleration * delta);
   player.velocityY = approach(player.velocityY, targetVelocityY, acceleration * delta);
 
-  const nextX = player.x + player.velocityX * delta;
-  const nextY = player.y + player.velocityY * delta;
   const minX = ARENA_INSET + player.radius;
   const maxX = WIDTH - ARENA_INSET - player.radius;
   const minY = ARENA_INSET + player.radius;
   const maxY = HEIGHT - ARENA_INSET - player.radius;
-  const clampedX = Math.max(minX, Math.min(maxX, nextX));
-  if (!collidesWithWorld(clampedX, player.y) && !collidesWithEnemies(clampedX, player.y, player.radius)) {
-    player.x = clampedX;
-  } else {
-    player.velocityX = 0;
-  }
-
-  const clampedY = Math.max(minY, Math.min(maxY, nextY));
-  if (!collidesWithWorld(player.x, clampedY) && !collidesWithEnemies(player.x, clampedY, player.radius)) {
-    player.y = clampedY;
-  } else {
-    player.velocityY = 0;
-  }
+  const moveAxis = (amount, axis, minimum, maximum) => {
+    const steps = Math.max(1, Math.ceil(Math.abs(amount) / 8));
+    const increment = amount / steps;
+    for (let step = 0; step < steps; step += 1) {
+      const current = axis === "x" ? player.x : player.y;
+      const candidate = current + increment;
+      const next = Math.max(minimum, Math.min(maximum, candidate));
+      const x = axis === "x" ? next : player.x;
+      const y = axis === "y" ? next : player.y;
+      if (next !== candidate || collidesWithWorld(x, y)
+        || collidesWithEnemies(x, y, player.radius)) {
+        if (axis === "x") player.velocityX = 0;
+        else player.velocityY = 0;
+        break;
+      }
+      if (axis === "x") player.x = next;
+      else player.y = next;
+    }
+  };
+  moveAxis(player.velocityX * delta, "x", minX, maxX);
+  moveAxis(player.velocityY * delta, "y", minY, maxY);
 
   updateEnemies(delta);
   updateThreatAlert();
@@ -2698,6 +2706,7 @@ function startGame(mode) {
   pauseOverlay.hidden = true;
   menuScreen.hidden = true;
   gameScreen.hidden = false;
+  document.body.classList.add("game-active");
   overlay.hidden = true;
   keys.clear();
   running = true;
@@ -2747,6 +2756,7 @@ function returnToMenu() {
   animationFrameId = 0;
   gameScreen.hidden = true;
   menuScreen.hidden = false;
+  document.body.classList.remove("game-active");
   showMenuPanel(menuMain);
 }
 
