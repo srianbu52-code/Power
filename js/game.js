@@ -82,6 +82,8 @@ const LEVEL_TWO_ARENA_WIDTH = 1280;
 const LEVEL_TWO_ARENA_HEIGHT = 720;
 const LEVEL_THREE_ARENA_WIDTH = 1280;
 const LEVEL_THREE_ARENA_HEIGHT = 720;
+const LEVEL_FOUR_ARENA_WIDTH = 1280;
+const LEVEL_FOUR_ARENA_HEIGHT = 720;
 const BATTERY_TOTAL = 5;
 const PLAYER_SPEED = 230;
 const PLAYER_ACCELERATION = 900;
@@ -114,6 +116,10 @@ const LEVEL_THREE_PATROL_SPEED = 38;
 const LEVEL_THREE_CHASE_SPEED = 102;
 const LEVEL_THREE_ENEMY_DAMAGE = 16;
 const LEVEL_THREE_HAZARD_DAMAGE = 10;
+const LEVEL_FOUR_DETECTION_RADIUS = 220;
+const LEVEL_FOUR_PATROL_SPEED = 40;
+const LEVEL_FOUR_CHASE_SPEED = 108;
+const LEVEL_FOUR_ENEMY_DAMAGE = 18;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -264,6 +270,65 @@ const levelThreeHazards = [
   { name: "STEAM PRESSURE", x: 430, y: 330, width: 230, height: 120 },
   { name: "POWER SURGE", x: 760, y: 430, width: 170, height: 120 },
 ];
+const levelFourWalls = [
+  { x: 320, y: 24, width: 18, height: 190 },
+  { x: 320, y: 286, width: 18, height: 410 },
+  { x: 640, y: 24, width: 18, height: 300 },
+  { x: 640, y: 396, width: 18, height: 300 },
+  { x: 960, y: 24, width: 18, height: 220 },
+  { x: 960, y: 316, width: 18, height: 380 },
+  { x: 24, y: 214, width: 296, height: 16 },
+  { x: 338, y: 214, width: 302, height: 16 },
+  { x: 658, y: 214, width: 302, height: 16 },
+  { x: 978, y: 214, width: 278, height: 16 },
+  { x: 24, y: 476, width: 296, height: 16 },
+  { x: 338, y: 476, width: 302, height: 16 },
+  { x: 658, y: 476, width: 302, height: 16 },
+  { x: 978, y: 476, width: 278, height: 16 },
+];
+const levelFourObstacles = [
+  { x: 74, y: 100, width: 68, height: 48, kind: "cabinet" },
+  { x: 218, y: 300, width: 54, height: 62, kind: "crate" },
+  { x: 430, y: 78, width: 72, height: 52, kind: "panel" },
+  { x: 470, y: 300, width: 68, height: 54, kind: "tank" },
+  { x: 744, y: 82, width: 58, height: 48, kind: "crate" },
+  { x: 820, y: 300, width: 66, height: 54, kind: "panel" },
+  { x: 1080, y: 92, width: 74, height: 52, kind: "tank" },
+  { x: 1124, y: 318, width: 62, height: 52, kind: "cabinet" },
+  { x: 104, y: 566, width: 64, height: 52, kind: "tank" },
+  { x: 430, y: 548, width: 62, height: 48, kind: "crate" },
+  { x: 742, y: 560, width: 68, height: 54, kind: "cabinet" },
+];
+const levelFourGenerators = [
+  { id: "01", x: 170, y: 120, width: 52, height: 42, repaired: false, pulse: 0 },
+  { id: "02", x: 650, y: 340, width: 52, height: 42, repaired: false, pulse: 0 },
+  { id: "03", x: 1080, y: 570, width: 52, height: 42, repaired: false, pulse: 0 },
+];
+const levelFourEnemies = [
+  {
+    id: "01", x: 270, y: 390, spawnX: 270, spawnY: 390, radius: 14,
+    velocityX: 0, velocityY: 0, facingX: 1, facingY: 0, walkPhase: 0, state: "patrol",
+    lastSeenX: 270, lastSeenY: 390, chaseMemoryRemaining: 0,
+    route: [{ x: 270, y: 390 }, { x: 590, y: 390 }, { x: 590, y: 440 }, { x: 270, y: 440 }], waypointIndex: 0,
+  },
+  {
+    id: "02", x: 720, y: 250, spawnX: 720, spawnY: 250, radius: 14,
+    velocityX: 0, velocityY: 0, facingX: 1, facingY: 0, walkPhase: 0, state: "patrol",
+    lastSeenX: 720, lastSeenY: 250, chaseMemoryRemaining: 0,
+    route: [{ x: 720, y: 250 }, { x: 930, y: 250 }, { x: 930, y: 330 }, { x: 720, y: 330 }], waypointIndex: 0,
+  },
+  {
+    id: "03", x: 1040, y: 520, spawnX: 1040, spawnY: 520, radius: 14,
+    velocityX: 0, velocityY: 0, facingX: -1, facingY: 0, walkPhase: 0, state: "patrol",
+    lastSeenX: 1040, lastSeenY: 520, chaseMemoryRemaining: 0,
+    route: [{ x: 1040, y: 520 }, { x: 1180, y: 520 }, { x: 1180, y: 620 }, { x: 1040, y: 620 }], waypointIndex: 0,
+  },
+];
+const levelFourDarknessZones = [
+  { name: "WEST BLACKOUT", x: 80, y: 230, width: 210, height: 150 },
+  { name: "CORE BLACKOUT", x: 430, y: 220, width: 240, height: 170 },
+  { name: "EAST BLACKOUT", x: 1000, y: 300, width: 220, height: 150 },
+];
 const levelTwoEnemies = [
   {
     id: "01", x: 300, y: 120, spawnX: 300, spawnY: 120, radius: 14,
@@ -349,6 +414,7 @@ let gameMode = "survival";
 let tutorialMode = false;
 let levelTwoMode = false;
 let levelThreeMode = false;
+let levelFourMode = false;
 let levelComplete = false;
 let paused = false;
 let hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
@@ -373,18 +439,23 @@ function configureLevel(mode) {
   tutorialMode = gameMode === "tutorial";
   levelTwoMode = gameMode === "level2";
   levelThreeMode = gameMode === "level3";
+  levelFourMode = gameMode === "level4";
   levelGenerators = tutorialMode ? [generators[0]]
     : levelTwoMode ? levelTwoGenerators
-      : levelThreeMode ? levelThreeGenerators : generators;
+      : levelThreeMode ? levelThreeGenerators
+        : levelFourMode ? levelFourGenerators : generators;
   levelEnemies = tutorialMode ? [enemies[0]]
     : levelTwoMode ? levelTwoEnemies
-      : levelThreeMode ? levelThreeEnemies : enemies;
-  levelWalls = levelThreeMode ? levelThreeWalls : levelTwoMode ? levelTwoWalls : wallSegments;
-  levelObstacles = levelThreeMode ? levelThreeObstacles : levelTwoMode ? levelTwoObstacles : obstacles;
+      : levelThreeMode ? levelThreeEnemies
+        : levelFourMode ? levelFourEnemies : enemies;
+  levelWalls = levelFourMode ? levelFourWalls
+    : levelThreeMode ? levelThreeWalls : levelTwoMode ? levelTwoWalls : wallSegments;
+  levelObstacles = levelFourMode ? levelFourObstacles
+    : levelThreeMode ? levelThreeObstacles : levelTwoMode ? levelTwoObstacles : obstacles;
 
-  const arenaWidth = levelThreeMode ? LEVEL_THREE_ARENA_WIDTH
+  const arenaWidth = levelFourMode || levelThreeMode ? LEVEL_THREE_ARENA_WIDTH
     : levelTwoMode ? LEVEL_TWO_ARENA_WIDTH : DEFAULT_ARENA_WIDTH;
-  const arenaHeight = levelThreeMode ? LEVEL_THREE_ARENA_HEIGHT
+  const arenaHeight = levelFourMode || levelThreeMode ? LEVEL_THREE_ARENA_HEIGHT
     : levelTwoMode ? LEVEL_TWO_ARENA_HEIGHT : DEFAULT_ARENA_HEIGHT;
   if (canvas.width !== arenaWidth || canvas.height !== arenaHeight) {
     canvas.width = arenaWidth;
@@ -406,46 +477,69 @@ function configureLevel(mode) {
   generatorStat.hidden = gameMode === "survival";
   levelObjective.hidden = gameMode === "survival";
   levelObjective.setAttribute("aria-label", tutorialMode ? "Level 1 objective"
-    : levelTwoMode ? "Level 2 objective" : "Level 3 objective");
-  levelObjective.querySelector("p").textContent = levelThreeMode
-    ? "LEVEL 3 / GENERATOR CRISIS"
+    : levelTwoMode ? "Level 2 objective"
+      : levelThreeMode ? "Level 3 objective" : "Level 4 objective");
+  levelObjective.querySelector("p").textContent = levelFourMode
+    ? "LEVEL 4 / TOTAL BLACKOUT"
+    : levelThreeMode ? "LEVEL 3 / GENERATOR CRISIS"
     : levelTwoMode ? "LEVEL 2 / REFINERY" : "LEVEL 1 / TUTORIAL";
-  hazardStatus.hidden = !levelTwoMode && !levelThreeMode;
+  hazardStatus.hidden = !levelTwoMode && !levelThreeMode && !levelFourMode;
   hazardStatus.classList.remove("warning", "active", "clear");
   hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
-  if (levelTwoMode || levelThreeMode) {
+  if (levelTwoMode || levelThreeMode || levelFourMode) {
     hazardStatus.classList.add("warning");
     hazardTitle.textContent = "HAZARD INCOMING";
-    hazardDescription.textContent = levelThreeMode
-      ? "Industrial hazards unlock after Generator 01. Stay clear of flashing equipment."
-      : `${levelTwoHazards[0].name} activates in 4s. Move out of the flashing orange zone.`;
+    hazardDescription.textContent = levelFourMode
+      ? "Darkness zones warn before they activate. Watch the map and stay near your flashlight."
+      : levelThreeMode
+        ? "Industrial hazards unlock after Generator 01. Stay clear of flashing equipment."
+        : `${levelTwoHazards[0].name} activates in 4s. Move out of the flashing orange zone.`;
   }
   gameLevelLabel.textContent = tutorialMode
     ? "LEVEL 1 / TRAINING BAY"
-    : levelTwoMode ? "LEVEL 2 / REFINERY COMPLEX"
-      : levelThreeMode ? "LEVEL 3 / GENERATOR CRISIS" : "SURVIVAL RUN / SECTOR 07";
-  levelObjectiveTitle.textContent = levelThreeMode
-    ? "Restore the three industrial generators"
-    : levelTwoMode ? "Restore all five generators and survive"
+    : levelFourMode ? "LEVEL 4 / TOTAL BLACKOUT"
+      : levelTwoMode ? "LEVEL 2 / REFINERY COMPLEX"
+        : levelThreeMode ? "LEVEL 3 / GENERATOR CRISIS" : "SURVIVAL RUN / SECTOR 07";
+  levelObjectiveTitle.textContent = levelFourMode
+    ? "Restore three generators through the blackout"
+    : levelThreeMode ? "Restore the three industrial generators"
+      : levelTwoMode ? "Restore all five generators and survive"
       : "Repair the marked generator";
-  levelObjectiveCopy.textContent = levelThreeMode
-    ? "Step 1: reach Generator 01 and hold E. Its red map marker is the first goal. The next hazard warning begins after it is restored."
-    : levelTwoMode
-      ? "Follow the red pulsing generator markers on the map. Hold E near each one until the repair bar fills. Watch orange hazard zones and move away before they turn red."
-      : "Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.";
+  levelObjectiveCopy.textContent = levelFourMode
+    ? "Follow the red map markers. Darkness zones flash before they activate; move out and use the flashlight to track enemies. Hold E for 3.2 seconds at each generator."
+    : levelThreeMode
+      ? "Step 1: reach Generator 01 and hold E. Its red map marker is the first goal. The next hazard warning begins after it is restored."
+      : levelTwoMode
+        ? "Follow the red pulsing generator markers on the map. Hold E near each one until the repair bar fills. Watch orange hazard zones and move away before they turn red."
+        : "Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.";
   objectiveHint.textContent = tutorialMode
     ? "Repair Generator 01: hold E nearby. Avoid the patrol."
-    : levelThreeMode ? "Step 1: reach Generator 01. Hold E when the repair prompt appears."
-      : levelTwoMode ? "Next step: follow a red map marker, then hold E at the generator."
+    : levelFourMode ? "Step 1: find the red marker for Generator 01. Move out of flashing darkness zones."
+      : levelThreeMode ? "Step 1: reach Generator 01. Hold E when the repair prompt appears."
+        : levelTwoMode ? "Next step: follow a red map marker, then hold E at the generator."
       : "Collect all 5 batteries. Hold E to repair.";
   mapCanvas.setAttribute("aria-label", tutorialMode
     ? "Map showing your location, generator 01 and one patrolling hostile"
-    : levelThreeMode
-      ? "Industrial map showing your location, three generators and three patrolling hostiles"
+    : levelFourMode
+      ? "Blackout map showing your location, three generators, darkness zones and three patrolling hostiles"
+      : levelThreeMode
+        ? "Industrial map showing your location, three generators and three patrolling hostiles"
       : levelTwoMode
         ? "Expanded map showing your location, five generators and three patrolling hostiles"
       : "Map showing your location and three generator sites");
   updateGeneratorCount();
+  if (levelFourMode) {
+    const repairedCount = levelGenerators.filter((item) => item.repaired).length;
+    if (repairedCount === 1) {
+      levelObjectiveTitle.textContent = "Second step: cross the blackout";
+      levelObjectiveCopy.textContent = "Generator 01 is online. Watch the countdown, leave flashing darkness zones, and follow the red marker to Generator 02.";
+      objectiveHint.textContent = "Avoid flashing darkness, then hold E at Generator 02.";
+    } else if (repairedCount === 2) {
+      levelObjectiveTitle.textContent = "Final step: Generator 03";
+      levelObjectiveCopy.textContent = "Two generators are restored. Use the map and flashlight to avoid enemies, then reach Generator 03.";
+      objectiveHint.textContent = "Final target: reach the remaining red marker and hold E.";
+    }
+  }
   if (levelThreeMode) {
     const repairedCount = levelGenerators.filter((item) => item.repaired).length;
     if (repairedCount === 1) {
@@ -465,10 +559,10 @@ function updateGeneratorCount() {
   const repairedCount = levelGenerators.filter((generator) => generator.repaired).length;
   generatorCount.textContent = tutorialMode
     ? `OBJECTIVE ${repairedCount} / ${levelGenerators.length}`
-    : levelTwoMode || levelThreeMode ? `REPAIRED ${repairedCount} / ${levelGenerators.length}`
+    : levelTwoMode || levelThreeMode || levelFourMode ? `REPAIRED ${repairedCount} / ${levelGenerators.length}`
       : `${repairedCount} / ${levelGenerators.length} ONLINE`;
   generatorStatCount.textContent = `${repairedCount} / ${levelGenerators.length}`;
-  generatorObjectiveProgress.hidden = !levelTwoMode && !levelThreeMode;
+  generatorObjectiveProgress.hidden = !levelTwoMode && !levelThreeMode && !levelFourMode;
   generatorObjectiveList.hidden = !levelTwoMode;
   generatorObjectiveCount.textContent = `${repairedCount} / ${levelGenerators.length} RESTORED`;
   generatorObjectiveFill.style.width = `${(repairedCount / levelGenerators.length) * 100}%`;
@@ -737,7 +831,25 @@ function drawLevelThreeFloor() {
 }
 
 function drawFloor() {
-  if (levelThreeMode) {
+  if (levelFourMode) {
+    context.fillStyle = "#0d1417";
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+    context.fillStyle = "#1b282a";
+    for (let y = 24; y < HEIGHT; y += 252) {
+      context.fillRect(24, y, 296, 190);
+      context.fillRect(338, y, 302, 190);
+      context.fillRect(658, y, 302, 190);
+      context.fillRect(978, y, 278, 190);
+    }
+    context.strokeStyle = "#7c989a22";
+    context.lineWidth = 1;
+    for (let x = 20; x < WIDTH; x += 40) {
+      context.beginPath();
+      context.moveTo(x, 0);
+      context.lineTo(x, HEIGHT);
+      context.stroke();
+    }
+  } else if (levelThreeMode) {
     drawLevelThreeFloor();
   } else if (levelTwoMode) {
     drawLevelTwoFloor();
@@ -979,6 +1091,30 @@ function drawEmergencyLight(x, y) {
   context.restore();
 }
 
+function drawLevelFourBlackouts() {
+  levelFourDarknessZones.forEach((zone, index) => {
+    const isCurrent = index === hazardState.zoneIndex;
+    if (!isCurrent || hazardState.phase === "safe") return;
+    const warning = hazardState.phase === "warning";
+    const active = hazardState.phase === "active";
+    context.save();
+    context.fillStyle = active
+      ? "rgba(17, 22, 28, 0.42)"
+      : "rgba(220, 174, 76, 0.08)";
+    context.fillRect(zone.x, zone.y, zone.width, zone.height);
+    context.strokeStyle = active ? "#596f73" : "#e8b85e";
+    context.lineWidth = active ? 3 : 2;
+    context.setLineDash(active ? [10, 8] : [6, 7]);
+    context.strokeRect(zone.x + 1, zone.y + 1, zone.width - 2, zone.height - 2);
+    context.fillStyle = active ? "#26353a" : "#e2b65e";
+    context.fillRect(zone.x + 12, zone.y - 9, 118, 18);
+    context.fillStyle = "#111719";
+    context.font = "800 8px Segoe UI, sans-serif";
+    context.fillText(warning ? "BLACKOUT WARNING" : zone.name, zone.x + 18, zone.y + 3);
+    context.restore();
+  });
+}
+
 function drawLevelThreeHazards() {
   levelThreeHazards.forEach((zone, index) => {
     const isCurrent = index === hazardState.zoneIndex;
@@ -1122,6 +1258,10 @@ function drawRoom() {
   levelObstacles.forEach(drawMachine);
   levelGenerators.forEach(drawGenerator);
 
+  if (levelFourMode) {
+    drawLevelFourBlackouts();
+    return;
+  }
   if (levelThreeMode) {
     drawLevelThreeHazards();
     drawLevelThreeDetails();
@@ -1416,6 +1556,11 @@ function drawDarkness() {
   darknessContext.restore();
 
   darknessContext.globalCompositeOperation = "source-over";
+  if (levelFourMode && hazardState.phase === "active") {
+    const zone = levelFourDarknessZones[hazardState.zoneIndex];
+    darknessContext.fillStyle = "rgba(1, 4, 7, 0.42)";
+    darknessContext.fillRect(zone.x, zone.y, zone.width, zone.height);
+  }
   context.drawImage(darknessCanvas, 0, 0);
 }
 
@@ -1429,9 +1574,16 @@ function drawMinimap() {
   const mapY = (y) => mapArea.y + y * scaleY;
 
   mapContext.clearRect(0, 0, width, height);
-  mapContext.fillStyle = levelTwoMode || levelThreeMode ? "#101719" : "#11191b";
+  mapContext.fillStyle = levelTwoMode || levelThreeMode || levelFourMode ? "#101719" : "#11191b";
   mapContext.fillRect(0, 0, width, height);
-  if (levelThreeMode) {
+  if (levelFourMode) {
+    mapContext.fillStyle = "#263738";
+    for (let x = 24; x < 1180; x += 320) {
+      mapContext.fillRect(mapX(x), mapY(24), 278 * scaleX, 190 * scaleY);
+      mapContext.fillRect(mapX(x), mapY(274), 278 * scaleX, 190 * scaleY);
+      mapContext.fillRect(mapX(x), mapY(524), 278 * scaleX, 172 * scaleY);
+    }
+  } else if (levelThreeMode) {
     mapContext.fillStyle = "#263738";
     [
       { x: 24, y: 24, width: 336, height: 258 },
@@ -1478,8 +1630,9 @@ function drawMinimap() {
     mapContext.fillRect(mapX(obstacle.x), mapY(obstacle.y), obstacle.width * scaleX, obstacle.height * scaleY);
   });
 
-  if ((levelTwoMode || levelThreeMode) && hazardState.phase !== "safe") {
-    const zones = levelThreeMode ? levelThreeHazards : levelTwoHazards;
+  if ((levelTwoMode || levelThreeMode || levelFourMode) && hazardState.phase !== "safe") {
+    const zones = levelFourMode ? levelFourDarknessZones
+      : levelThreeMode ? levelThreeHazards : levelTwoHazards;
     const zone = zones[hazardState.zoneIndex];
     const warning = hazardState.phase === "warning";
     mapContext.fillStyle = warning ? "#e5b64e66" : "#f04d436e";
@@ -1598,8 +1751,9 @@ function updateEnemies(delta) {
     const inDarkness = !illuminated;
     const detectionRadius = tutorialMode
       ? LEVEL_ONE_DETECTION_RADIUS
-      : levelThreeMode ? LEVEL_THREE_DETECTION_RADIUS
-        : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
+      : levelFourMode ? LEVEL_FOUR_DETECTION_RADIUS
+        : levelThreeMode ? LEVEL_THREE_DETECTION_RADIUS
+          : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
     const canSeePlayer = distanceToPlayer < detectionRadius
       && hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
     if (levelTwoMode) {
@@ -1626,8 +1780,9 @@ function updateEnemies(delta) {
       enemy.state = "hunt";
       targetX = player.x;
       targetY = player.y;
-      speed = levelThreeMode ? LEVEL_THREE_CHASE_SPEED
-        : levelTwoMode ? LEVEL_TWO_CHASE_SPEED : 92;
+      speed = levelFourMode ? LEVEL_FOUR_CHASE_SPEED
+        : levelThreeMode ? LEVEL_THREE_CHASE_SPEED
+          : levelTwoMode ? LEVEL_TWO_CHASE_SPEED : 92;
     } else if (illuminated && distanceToPlayer < 165) {
       enemy.state = "flee";
       const directionX = (enemy.x - player.x) / (distanceToPlayer || 1);
@@ -1635,8 +1790,9 @@ function updateEnemies(delta) {
       targetX = enemy.x + directionX * 100;
       targetY = enemy.y + directionY * 100;
       speed = tutorialMode ? 48
-        : levelThreeMode ? 68
-          : levelTwoMode ? 64 : 72;
+        : levelFourMode ? 72
+          : levelThreeMode ? 68
+            : levelTwoMode ? 64 : 72;
     } else if (inDarkness && canSeePlayer) {
       enemy.state = "hunt";
       targetX = player.x;
@@ -1653,6 +1809,8 @@ function updateEnemies(delta) {
         speed = LEVEL_TWO_CHASE_SPEED;
       } else if (levelThreeMode) {
         speed = LEVEL_THREE_CHASE_SPEED;
+      } else if (levelFourMode) {
+        speed = LEVEL_FOUR_CHASE_SPEED;
       } else {
         speed = tutorialMode ? 56 : 92;
       }
@@ -1672,8 +1830,10 @@ function updateEnemies(delta) {
       targetY = nextWaypoint.y;
       speed = tutorialMode
         ? (inDarkness ? 30 : 18)
-        : levelThreeMode
-          ? (inDarkness ? LEVEL_THREE_PATROL_SPEED + 8 : LEVEL_THREE_PATROL_SPEED)
+        : levelFourMode
+          ? (inDarkness ? LEVEL_FOUR_PATROL_SPEED + 8 : LEVEL_FOUR_PATROL_SPEED)
+          : levelThreeMode
+            ? (inDarkness ? LEVEL_THREE_PATROL_SPEED + 8 : LEVEL_THREE_PATROL_SPEED)
           : levelTwoMode
             ? (inDarkness ? LEVEL_TWO_PATROL_SPEED_DARK : LEVEL_TWO_PATROL_SPEED_LIT)
             : (inDarkness ? 42 : 24);
@@ -1732,7 +1892,9 @@ function updateThreatAlert() {
   const offsetY = nearest.enemy.y - player.y;
   const detectionRadius = tutorialMode
     ? LEVEL_ONE_DETECTION_RADIUS
-    : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
+    : levelFourMode ? LEVEL_FOUR_DETECTION_RADIUS
+      : levelThreeMode ? LEVEL_THREE_DETECTION_RADIUS
+        : levelTwoMode ? LEVEL_TWO_DETECTION_RADIUS : ENEMY_DETECTION_RADIUS;
   const direction = Math.abs(offsetX) > Math.abs(offsetY)
     ? (offsetX < 0 ? "WEST" : "EAST")
     : (offsetY < 0 ? "NORTH" : "SOUTH");
@@ -1741,9 +1903,49 @@ function updateThreatAlert() {
     : nearest.distance < 160 ? "HOSTILE CLOSING" : "HOSTILE DETECTED";
   threatDirection.textContent = `APPROACHING FROM THE ${direction}`;
   threatMeterFill.style.width = `${Math.max(0, 100 - (nearest.distance / detectionRadius) * 100)}%`;
-  const criticalDistance = tutorialMode ? 45 : levelTwoMode ? 80 : 110;
+  const criticalDistance = tutorialMode ? 45
+    : levelFourMode ? 88
+      : levelTwoMode ? 80 : 110;
   threatAlert.classList.toggle("critical", nearest.distance < criticalDistance);
   threatAlert.hidden = false;
+}
+
+function updateLevelFourBlackouts() {
+  if (!levelFourMode) return;
+  const warningSeconds = 5;
+  const activeSeconds = 4;
+  const restSeconds = 3;
+  const cycleDuration = warningSeconds + activeSeconds + restSeconds;
+  const cycleTime = elapsed % cycleDuration;
+  const zoneIndex = Math.floor(elapsed / cycleDuration) % levelFourDarknessZones.length;
+  let phase;
+  let remaining;
+
+  if (cycleTime < warningSeconds) {
+    phase = "warning";
+    remaining = warningSeconds - cycleTime;
+  } else if (cycleTime < warningSeconds + activeSeconds) {
+    phase = "active";
+    remaining = warningSeconds + activeSeconds - cycleTime;
+  } else {
+    phase = "safe";
+    remaining = cycleDuration - cycleTime;
+  }
+
+  hazardState = { zoneIndex, phase, remaining };
+  const zone = levelFourDarknessZones[zoneIndex];
+  const seconds = Math.max(1, Math.ceil(remaining));
+  hazardTitle.textContent = phase === "warning"
+    ? "BLACKOUT WARNING"
+    : phase === "active" ? "ZONE IN DARKNESS" : "BLACKOUT CLEAR";
+  hazardDescription.textContent = phase === "warning"
+    ? `${zone.name} begins in ${seconds}s. Leave the marked area.`
+    : phase === "active"
+      ? `${zone.name} is dark for ${seconds}s. Stay in your flashlight beam.`
+      : `Blackout clear for ${seconds}s. Continue toward the next generator.`;
+  hazardStatus.classList.toggle("warning", phase === "warning");
+  hazardStatus.classList.toggle("active", phase === "active");
+  hazardStatus.classList.toggle("clear", phase === "safe");
 }
 
 function updateLevelThreeHazards() {
@@ -1887,7 +2089,7 @@ function showLevelResult(victory) {
   keys.clear();
   interactionPrompt.hidden = true;
   threatAlert.hidden = true;
-  const levelNumber = levelThreeMode ? 3 : levelTwoMode ? 2 : 1;
+  const levelNumber = levelFourMode ? 4 : levelThreeMode ? 3 : levelTwoMode ? 2 : 1;
   overlayEyebrow.textContent = `LEVEL ${levelNumber} / ${victory ? "VICTORY" : "DEFEAT"}`;
   overlayTitle.textContent = victory ? `Level ${levelNumber} complete!` : `Level ${levelNumber} failed`;
   overlayMessage.textContent = victory
@@ -1897,7 +2099,7 @@ function showLevelResult(victory) {
   const completedGenerators = levelGenerators.filter((generator) => generator.repaired).length;
   resultGenerators.textContent = `${completedGenerators} / ${levelGenerators.length}`;
   levelResults.hidden = false;
-  nextLevelButton.hidden = !tutorialMode && !levelTwoMode;
+  nextLevelButton.hidden = !tutorialMode && !levelTwoMode && !levelThreeMode;
   nextLevelButton.textContent = "Next Level";
   restartButton.textContent = "Retry";
   overlay.hidden = false;
@@ -1906,15 +2108,16 @@ function showLevelResult(victory) {
 function applyPlayerDamage(amount) {
   if (player.health <= 0 || player.invulnerabilityRemaining > 0) return;
   player.health = Math.max(0, player.health - amount);
-  player.invulnerabilityRemaining = levelThreeMode
-    ? 1.7
-    : levelTwoMode ? LEVEL_TWO_INVULNERABILITY_DURATION : INVULNERABILITY_DURATION;
+  player.invulnerabilityRemaining = levelFourMode
+    ? 1.9
+    : levelThreeMode ? 1.7
+      : levelTwoMode ? LEVEL_TWO_INVULNERABILITY_DURATION : INVULNERABILITY_DURATION;
   player.damageFlashRemaining = 0.28;
   updateHealthHud();
   playSoundEffect("damage");
 
   if (player.health === 0) {
-    if (tutorialMode || levelTwoMode || levelThreeMode) {
+    if (tutorialMode || levelTwoMode || levelThreeMode || levelFourMode) {
       showLevelResult(false);
       return;
     }
@@ -1938,8 +2141,9 @@ function handleEnemyContact() {
   const attacker = levelEnemies.find((enemy) => enemy.state === "hunt"
     && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= player.radius + enemy.radius + 1.5);
   if (attacker) {
-    applyPlayerDamage(levelThreeMode ? LEVEL_THREE_ENEMY_DAMAGE
-      : levelTwoMode ? LEVEL_TWO_ENEMY_DAMAGE : ENEMY_DAMAGE);
+    applyPlayerDamage(levelFourMode ? LEVEL_FOUR_ENEMY_DAMAGE
+      : levelThreeMode ? LEVEL_THREE_ENEMY_DAMAGE
+        : levelTwoMode ? LEVEL_TWO_ENEMY_DAMAGE : ENEMY_DAMAGE);
   }
 }
 
@@ -2056,8 +2260,9 @@ function updateInteractionPrompt(delta) {
       repairProgress = 0;
       playSoundEffect("repair-start");
     }
-    const repairDuration = levelThreeMode ? 3.0
-      : levelTwoMode ? LEVEL_TWO_REPAIR_DURATION : REPAIR_DURATION;
+    const repairDuration = levelFourMode ? 3.2
+      : levelThreeMode ? 3.0
+        : levelTwoMode ? LEVEL_TWO_REPAIR_DURATION : REPAIR_DURATION;
     repairProgress = Math.min(1, repairProgress + delta / repairDuration);
     setInteractionState(`REPAIRING GENERATOR ${nearby.id}`, repairProgress, "repairing");
     if (repairProgress >= 1) {
@@ -2160,12 +2365,13 @@ function update(delta) {
   const survivedSeconds = Math.floor(elapsed) - previousSurvivalSeconds;
   if (survivedSeconds > 0) addScore(survivedSeconds * SURVIVAL_POINTS_PER_SECOND);
   timeCount.textContent = formatTime(elapsed);
-  if (levelThreeMode) updateLevelThreeHazards();
+  if (levelFourMode) updateLevelFourBlackouts();
+  else if (levelThreeMode) updateLevelThreeHazards();
   else updateLevelTwoHazards();
   if (player.health <= 0) return;
 
-  if ((tutorialMode || levelTwoMode || levelThreeMode) && levelGenerators.every((generator) => generator.repaired)) {
-    if (levelTwoMode || levelThreeMode) addScore(SUCCESSFUL_SURVIVAL_BONUS);
+  if ((tutorialMode || levelTwoMode || levelThreeMode || levelFourMode) && levelGenerators.every((generator) => generator.repaired)) {
+    if (levelTwoMode || levelThreeMode || levelFourMode) addScore(SUCCESSFUL_SURVIVAL_BONUS);
     showLevelResult(true);
   } else if (gameMode === "survival" && collected === BATTERY_TOTAL) {
     addScore(SUCCESSFUL_SURVIVAL_BONUS);
@@ -2233,23 +2439,23 @@ function resetGame() {
   paused = false;
   hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
   hazardStatus.classList.remove("warning", "active", "clear");
-  if (levelTwoMode || levelThreeMode) hazardStatus.classList.add("warning");
-  player.x = tutorialMode ? 522 : levelTwoMode || levelThreeMode ? 95 : WIDTH / 2;
-  player.y = tutorialMode ? 100 : levelTwoMode || levelThreeMode ? 110 : HEIGHT / 2;
+  if (levelTwoMode || levelThreeMode || levelFourMode) hazardStatus.classList.add("warning");
+  player.x = tutorialMode ? 522 : levelTwoMode || levelThreeMode || levelFourMode ? 95 : WIDTH / 2;
+  player.y = tutorialMode ? 100 : levelTwoMode || levelThreeMode || levelFourMode ? 110 : HEIGHT / 2;
   player.velocityX = 0;
   player.velocityY = 0;
-  player.facingX = tutorialMode || levelTwoMode || levelThreeMode ? 1 : 0;
-  player.facingY = tutorialMode || levelTwoMode || levelThreeMode ? 0 : 1;
+  player.facingX = tutorialMode || levelTwoMode || levelThreeMode || levelFourMode ? 1 : 0;
+  player.facingY = tutorialMode || levelTwoMode || levelThreeMode || levelFourMode ? 0 : 1;
   player.walkTime = 0;
   player.health = MAX_HEALTH;
   player.invulnerabilityRemaining = 0;
   player.damageFlashRemaining = 0;
   batteries.forEach((battery) => { battery.collected = false; });
-  generators.concat(levelTwoGenerators, levelThreeGenerators).forEach((generator) => {
+  generators.concat(levelTwoGenerators, levelThreeGenerators, levelFourGenerators).forEach((generator) => {
     generator.repaired = false;
     generator.pulse = 0;
   });
-  enemies.concat(levelTwoEnemies, levelThreeEnemies).forEach((enemy) => {
+  enemies.concat(levelTwoEnemies, levelThreeEnemies, levelFourEnemies).forEach((enemy) => {
     enemy.x = enemy.spawnX;
     enemy.y = enemy.spawnY;
     enemy.velocityX = 0;
@@ -2266,6 +2472,11 @@ function resetGame() {
     enemy.chaseMemoryRemaining = 0;
   });
   levelThreeEnemies.forEach((enemy) => {
+    enemy.lastSeenX = enemy.spawnX;
+    enemy.lastSeenY = enemy.spawnY;
+    enemy.chaseMemoryRemaining = 0;
+  });
+  levelFourEnemies.forEach((enemy) => {
     enemy.lastSeenX = enemy.spawnX;
     enemy.lastSeenY = enemy.spawnY;
     enemy.chaseMemoryRemaining = 0;
@@ -2335,6 +2546,7 @@ function returnToMenu() {
 
 document.querySelector("#play-button").addEventListener("click", () => startGame("tutorial"));
 document.querySelector("#level3-button").addEventListener("click", () => startGame("level3"));
+document.querySelector("#level4-button").addEventListener("click", () => startGame("level4"));
 document.querySelector("#survival-button").addEventListener("click", () => startGame("survival"));
 document.querySelector("#how-button").addEventListener("click", () => showMenuPanel(howPanel));
 document.querySelector("#select-button").addEventListener("click", () => showMenuPanel(selectPanel));
@@ -2362,7 +2574,9 @@ document.querySelectorAll("[data-survivor]").forEach((button) => {
 document.querySelector("#restart-button").addEventListener("click", () => {
   startGame(gameMode);
 });
-nextLevelButton.addEventListener("click", () => startGame(levelTwoMode ? "level3" : "level2"));
+nextLevelButton.addEventListener("click", () => startGame(
+  levelTwoMode ? "level3" : levelThreeMode ? "level4" : "level2",
+));
 pauseButton.addEventListener("click", pauseGame);
 resumeButton.addEventListener("click", resumeGame);
 document.querySelector("#menu-button").addEventListener("click", returnToMenu);
