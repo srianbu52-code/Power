@@ -86,24 +86,27 @@ const PLAYER_ACCELERATION = 900;
 const PLAYER_FRICTION = 1200;
 const ARENA_INSET = 8;
 const REPAIR_DURATION = 2.2;
+const LEVEL_TWO_REPAIR_DURATION = 3.4;
 const ENEMY_DETECTION_RADIUS = 300;
 const MAX_HEALTH = 100;
 const ENEMY_DAMAGE = 25;
+const LEVEL_TWO_ENEMY_DAMAGE = 14;
 const INVULNERABILITY_DURATION = 1.35;
+const LEVEL_TWO_INVULNERABILITY_DURATION = 1.8;
 const SURVIVAL_POINTS_PER_SECOND = 10;
 const GENERATOR_REPAIR_SCORE = 250;
 const SUCCESSFUL_SURVIVAL_BONUS = 1000;
 const LEVEL_ONE_DETECTION_RADIUS = 80;
-const LEVEL_TWO_DETECTION_RADIUS = 220;
-const LEVEL_TWO_PATROL_SPEED_LIT = 42;
-const LEVEL_TWO_PATROL_SPEED_DARK = 58;
-const LEVEL_TWO_CHASE_SPEED = 116;
+const LEVEL_TWO_DETECTION_RADIUS = 200;
+const LEVEL_TWO_PATROL_SPEED_LIT = 34;
+const LEVEL_TWO_PATROL_SPEED_DARK = 46;
+const LEVEL_TWO_CHASE_SPEED = 92;
 const LEVEL_TWO_LAST_SEEN_SECONDS = 1.8;
 const LEVEL_TWO_PURSUIT_LEAD_SECONDS = 0.18;
-const LEVEL_TWO_HAZARD_WARNING_SECONDS = 2.5;
+const LEVEL_TWO_HAZARD_WARNING_SECONDS = 4;
 const LEVEL_TWO_HAZARD_ACTIVE_SECONDS = 3;
 const LEVEL_TWO_HAZARD_REST_SECONDS = 2.5;
-const LEVEL_TWO_HAZARD_DAMAGE = 15;
+const LEVEL_TWO_HAZARD_DAMAGE = 8;
 const keys = new Set();
 const player = {
   x: WIDTH / 2,
@@ -341,7 +344,7 @@ function configureLevel(mode) {
   if (levelTwoMode) {
     hazardStatus.classList.add("warning");
     hazardTitle.textContent = "HAZARD INCOMING";
-    hazardDescription.textContent = `${levelTwoHazards[0].name} activates in 3s. Clear the flashing zone.`;
+    hazardDescription.textContent = `${levelTwoHazards[0].name} activates in 4s. Move out of the flashing orange zone.`;
   }
   gameLevelLabel.textContent = tutorialMode
     ? "LEVEL 1 / TRAINING BAY"
@@ -350,11 +353,11 @@ function configureLevel(mode) {
     ? "Restore all five generators and survive"
     : "Repair the marked generator";
   levelObjectiveCopy.textContent = levelTwoMode
-    ? "Hold E at each site. Survive hostile attacks; reaching 0 health ends the run. Evacuate flashing orange zones before they turn red."
+    ? "Follow the red pulsing generator markers on the map. Hold E near each one until the repair bar fills. Watch orange hazard zones and move away before they turn red."
     : "Generator 01 is the only objective. Move with WASD or the arrow keys; hold E near it until the repair bar fills. Watch the patrol.";
   objectiveHint.textContent = tutorialMode
     ? "Repair Generator 01: hold E nearby. Avoid the patrol."
-    : levelTwoMode ? "Repair all five generators. Hold E near each marked site."
+    : levelTwoMode ? "Next step: follow a red map marker, then hold E at the generator."
       : "Collect all 5 batteries. Hold E to repair.";
   mapCanvas.setAttribute("aria-label", tutorialMode
     ? "Map showing your location, generator 01 and one patrolling hostile"
@@ -1198,15 +1201,17 @@ function eraseLight(x, y, radius, strength) {
 function drawDarkness() {
   darknessContext.globalCompositeOperation = "source-over";
   darknessContext.clearRect(0, 0, WIDTH, HEIGHT);
-  const outage = 0.91 + Math.sin(elapsed * 13) * 0.008 + Math.sin(elapsed * 29) * 0.004;
+  const outage = levelTwoMode
+    ? 0.86 + Math.sin(elapsed * 13) * 0.006
+    : 0.91 + Math.sin(elapsed * 13) * 0.008 + Math.sin(elapsed * 29) * 0.004;
   darknessContext.fillStyle = `rgba(2, 5, 8, ${outage})`;
   darknessContext.fillRect(0, 0, WIDTH, HEIGHT);
 
   darknessContext.globalCompositeOperation = "destination-out";
-  eraseLight(player.x, player.y, 96, 1);
+  eraseLight(player.x, player.y, levelTwoMode ? 118 : 96, 1);
 
   const repairedCount = levelGenerators.filter((generator) => generator.repaired).length;
-  const beamRadius = 196 + repairedCount * 22 + Math.sin(elapsed * 17) * 3;
+  const beamRadius = (levelTwoMode ? 232 : 196) + repairedCount * (levelTwoMode ? 26 : 22) + Math.sin(elapsed * 17) * 3;
   const facingAngle = Math.atan2(player.facingY, player.facingX) + Math.PI / 2;
   darknessContext.save();
   darknessContext.translate(player.x, player.y);
@@ -1638,7 +1643,9 @@ function showLevelResult(victory) {
 function applyPlayerDamage(amount) {
   if (player.health <= 0 || player.invulnerabilityRemaining > 0) return;
   player.health = Math.max(0, player.health - amount);
-  player.invulnerabilityRemaining = INVULNERABILITY_DURATION;
+  player.invulnerabilityRemaining = levelTwoMode
+    ? LEVEL_TWO_INVULNERABILITY_DURATION
+    : INVULNERABILITY_DURATION;
   player.damageFlashRemaining = 0.28;
   updateHealthHud();
   playSoundEffect("damage");
@@ -1667,7 +1674,7 @@ function applyPlayerDamage(amount) {
 function handleEnemyContact() {
   const attacker = levelEnemies.find((enemy) => enemy.state === "hunt"
     && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= player.radius + enemy.radius + 1.5);
-  if (attacker) applyPlayerDamage(ENEMY_DAMAGE);
+  if (attacker) applyPlayerDamage(levelTwoMode ? LEVEL_TWO_ENEMY_DAMAGE : ENEMY_DAMAGE);
 }
 
 function getNearbyGenerator() {
@@ -1783,7 +1790,8 @@ function updateInteractionPrompt(delta) {
       repairProgress = 0;
       playSoundEffect("repair-start");
     }
-    repairProgress = Math.min(1, repairProgress + delta / REPAIR_DURATION);
+    const repairDuration = levelTwoMode ? LEVEL_TWO_REPAIR_DURATION : REPAIR_DURATION;
+    repairProgress = Math.min(1, repairProgress + delta / repairDuration);
     setInteractionState(`REPAIRING GENERATOR ${nearby.id}`, repairProgress, "repairing");
     if (repairProgress >= 1) {
       completeGeneratorRepair(nearby);
