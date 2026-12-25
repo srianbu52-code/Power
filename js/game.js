@@ -19,6 +19,8 @@ const menuScreen = document.querySelector("#menu-screen");
 const gameScreen = document.querySelector("#game-screen");
 const menuMain = document.querySelector("#menu-main");
 const howPanel = document.querySelector("#how-panel");
+const settingsPanel = document.querySelector("#settings-panel");
+const exitPanel = document.querySelector("#exit-panel");
 const selectPanel = document.querySelector("#select-panel");
 const overlay = document.querySelector("#game-overlay");
 const pauseOverlay = document.querySelector("#pause-overlay");
@@ -496,6 +498,16 @@ let masterAudioGain = null;
 let ambientAudioGain = null;
 let audioResumePending = false;
 let soundEnabled = true;
+let masterVolume = 1;
+let musicVolume = 0.7;
+let effectsVolume = 1;
+let unlockedLevel = 1;
+
+try {
+  unlockedLevel = Math.max(1, Math.min(5, Number(localStorage.getItem("powerOutageUnlockedLevel") || "1")));
+} catch (error) {
+  unlockedLevel = 1;
+}
 
 function configureLevel(mode) {
   gameMode = mode;
@@ -677,7 +689,7 @@ function updateSoundButton() {
 
 function setAmbientAudio(level) {
   if (!ambientAudioGain || !audioContext || audioContext.state !== "running") return;
-  ambientAudioGain.gain.setTargetAtTime(level, audioContext.currentTime, 0.3);
+  ambientAudioGain.gain.setTargetAtTime(level * musicVolume, audioContext.currentTime, 0.3);
 }
 
 function startAmbientAudio() {
@@ -738,7 +750,7 @@ function initializeAudio() {
     }
 
     masterAudioGain = audioContext.createGain();
-    masterAudioGain.gain.value = 0.42;
+    masterAudioGain.gain.value = 0.42 * masterVolume;
     masterAudioGain.connect(audioContext.destination);
   }
 
@@ -771,7 +783,7 @@ function playTone(startFrequency, endFrequency, duration, waveform, volume, dela
   oscillator.frequency.setValueAtTime(startFrequency, startTime);
   oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), startTime + duration);
   envelope.gain.setValueAtTime(0.0001, startTime);
-  envelope.gain.exponentialRampToValueAtTime(volume, startTime + Math.min(0.02, duration / 3));
+  envelope.gain.exponentialRampToValueAtTime(volume * effectsVolume, startTime + Math.min(0.02, duration / 3));
   envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
   oscillator.connect(envelope);
   envelope.connect(masterAudioGain);
@@ -808,7 +820,7 @@ function toggleSound() {
   updateSoundButton();
   if (soundEnabled) {
     if (masterAudioGain && audioContext) {
-      masterAudioGain.gain.setTargetAtTime(0.42, audioContext.currentTime, 0.04);
+      masterAudioGain.gain.setTargetAtTime(0.42 * masterVolume, audioContext.currentTime, 0.04);
     }
     initializeAudio();
   } else if (masterAudioGain && audioContext) {
@@ -2210,6 +2222,17 @@ function addScore(points) {
 
 function showLevelResult(victory) {
   levelComplete = victory;
+  if (victory) {
+    const completedLevel = levelFiveMode ? 5 : levelFourMode ? 4 : levelThreeMode ? 3 : levelTwoMode ? 2 : 1;
+    if (completedLevel < 5) {
+      unlockedLevel = Math.max(unlockedLevel, completedLevel + 1);
+      try {
+        localStorage.setItem("powerOutageUnlockedLevel", String(unlockedLevel));
+      } catch (error) {
+        console.warn("Unable to save unlocked levels.", error);
+      }
+    }
+  }
   paused = false;
   pauseOverlay.hidden = true;
   running = false;
@@ -2253,6 +2276,7 @@ function applyPlayerDamage(amount) {
     : levelThreeMode ? 1.7
       : levelTwoMode ? LEVEL_TWO_INVULNERABILITY_DURATION : INVULNERABILITY_DURATION;
   player.damageFlashRemaining = 0.28;
+  updateLevelCards();
   updateHealthHud();
   playSoundEffect("damage");
 
@@ -2597,8 +2621,12 @@ function resetGame() {
   hazardState = { zoneIndex: 0, phase: "idle", remaining: 0 };
   hazardStatus.classList.remove("warning", "active", "clear");
   if (levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode) hazardStatus.classList.add("warning");
-  player.x = tutorialMode ? 522 : levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode ? 95 : WIDTH / 2;
-  player.y = tutorialMode ? 100 : levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode ? 110 : HEIGHT / 2;
+  player.x = tutorialMode ? 522
+    : levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode ? 48
+      : WIDTH / 2;
+  player.y = tutorialMode ? 100
+    : levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode ? 80
+      : HEIGHT / 2;
   player.velocityX = 0;
   player.velocityY = 0;
   player.facingX = tutorialMode || levelTwoMode || levelThreeMode || levelFourMode || levelFiveMode ? 1 : 0;
@@ -2683,6 +2711,22 @@ function showMenuPanel(panel) {
   menuMain.hidden = panel !== menuMain;
   howPanel.hidden = panel !== howPanel;
   selectPanel.hidden = panel !== selectPanel;
+  settingsPanel.hidden = panel !== settingsPanel;
+  exitPanel.hidden = panel !== exitPanel;
+  if (panel === selectPanel) updateLevelCards();
+}
+
+function updateLevelCards() {
+  document.querySelectorAll("[data-level-card]").forEach((card) => {
+    const level = Number(card.dataset.levelCard);
+    const unlocked = level <= unlockedLevel;
+    const status = card.querySelector("[data-level-status]");
+    const startButton = card.querySelector("[data-level-mode]");
+    card.classList.toggle("locked", !unlocked);
+    status.classList.toggle("locked", !unlocked);
+    status.textContent = unlocked ? "UNLOCKED" : "LOCKED";
+    startButton.disabled = !unlocked;
+  });
 }
 
 function returnToMenu() {
@@ -2706,18 +2750,66 @@ function returnToMenu() {
   showMenuPanel(menuMain);
 }
 
-document.querySelector("#play-button").addEventListener("click", () => startGame("tutorial"));
-document.querySelector("#level3-button").addEventListener("click", () => startGame("level3"));
-document.querySelector("#level4-button").addEventListener("click", () => startGame("level4"));
-document.querySelector("#level5-button").addEventListener("click", () => startGame("level5"));
+document.querySelector("#play-button").addEventListener("click", () => {
+  const nextModes = ["tutorial", "level2", "level3", "level4", "level5"];
+  startGame(nextModes[unlockedLevel - 1]);
+});
 document.querySelectorAll("[data-level-mode]").forEach((button) => {
   button.addEventListener("click", () => startGame(button.dataset.levelMode));
 });
 document.querySelector("#survival-button").addEventListener("click", () => startGame("survival"));
 document.querySelector("#how-button").addEventListener("click", () => showMenuPanel(howPanel));
 document.querySelector("#select-button").addEventListener("click", () => showMenuPanel(selectPanel));
+document.querySelector("#settings-button").addEventListener("click", () => showMenuPanel(settingsPanel));
+document.querySelector("#exit-button").addEventListener("click", () => showMenuPanel(exitPanel));
 document.querySelectorAll("[data-menu-back]").forEach((button) => {
   button.addEventListener("click", () => showMenuPanel(menuMain));
+});
+
+const masterVolumeInput = document.querySelector("#master-volume");
+const musicVolumeInput = document.querySelector("#music-volume");
+const effectsVolumeInput = document.querySelector("#effects-volume");
+
+function setVolumeFromSlider(input, output, setter) {
+  input.addEventListener("input", () => {
+    const value = Number(input.value) / 100;
+    setter(value);
+    output.textContent = `${input.value}%`;
+    if (masterAudioGain && audioContext) {
+      masterAudioGain.gain.setTargetAtTime(
+        soundEnabled ? 0.42 * masterVolume : 0,
+        audioContext.currentTime,
+        0.03,
+      );
+    }
+    setAmbientAudio(running && !paused ? 0.12 : 0);
+  });
+}
+
+setVolumeFromSlider(masterVolumeInput, document.querySelector("#master-volume-output"), (value) => {
+  masterVolume = value;
+});
+setVolumeFromSlider(musicVolumeInput, document.querySelector("#music-volume-output"), (value) => {
+  musicVolume = value;
+});
+setVolumeFromSlider(effectsVolumeInput, document.querySelector("#effects-volume-output"), (value) => {
+  effectsVolume = value;
+});
+
+document.querySelector("#settings-restart-button").addEventListener("click", () => {
+  showMenuPanel(menuMain);
+  startGame(gameMode);
+});
+
+document.querySelector("#exit-confirm-button").addEventListener("click", () => {
+  try {
+    window.close();
+  } catch (error) {
+    console.warn("The browser blocked closing the game tab.", error);
+  }
+  document.querySelector("#exit-title").textContent = "Close this browser tab";
+  document.querySelector("#exit-panel .subpanel-description").textContent =
+    "Browser security may keep this tab open. Close it using your browser controls.";
 });
 
 document.querySelectorAll("[data-survivor]").forEach((button) => {
@@ -2785,7 +2877,7 @@ document.addEventListener("keydown", (event) => {
     keys.add(key);
     return;
   }
-  if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
+  if (["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d", " "].includes(key)) {
     event.preventDefault();
   }
   keys.add(key);

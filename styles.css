@@ -46,7 +46,9 @@ button {
   overflow: hidden;
   padding: clamp(22px, 4vw, 52px) clamp(22px, 7vw, 96px) 25px;
   background:
-    radial-gradient(ellipse at 79% 46%, #5b49251c 0, transparent 35%),
+    radial-gradient(ellipse at 84% 48%, #8b1d2838 0, transparent 24%),
+    radial-gradient(ellipse at 62% 48%, #1d5a7355 0, transparent 28%),
+    linear-gradient(90deg, #090c11 0 38%, transparent 70%),
     linear-gradient(118deg, transparent 0 62%, #ffffff04 62% 62.15%, transparent 62.15%),
     repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 5px),
     #0b1016;
@@ -89,6 +91,49 @@ button {
   mask-image: linear-gradient(90deg, transparent 20%, #000 100%);
   pointer-events: none;
 }
+
+.city-silhouette {
+  position: absolute;
+  z-index: -1;
+  right: 5%;
+  bottom: 18%;
+  left: 48%;
+  height: 38%;
+  opacity: 0.42;
+  border-bottom: 3px solid #0b1115;
+  background:
+    linear-gradient(90deg, transparent 0 8%, #11171b 8% 17%, transparent 17% 21%, #151c20 21% 34%, transparent 34% 38%, #10161a 38% 48%, transparent 48% 53%, #161c20 53% 66%, transparent 66% 72%, #10151a 72% 88%, transparent 88%);
+  clip-path: polygon(0 48%, 8% 48%, 8% 28%, 17% 28%, 17% 58%, 23% 58%, 23% 18%, 35% 18%, 35% 52%, 43% 52%, 43% 30%, 54% 30%, 54% 62%, 63% 62%, 63% 14%, 68% 14%, 68% 52%, 78% 52%, 78% 35%, 88% 35%, 88% 58%, 100% 58%, 100% 100%, 0 100%);
+}
+
+.city-silhouette span {
+  position: absolute;
+  width: 2px;
+  background: #ef4d3f;
+  box-shadow: 0 0 10px #ef4d3f;
+}
+
+.city-silhouette span:nth-child(1) { right: 18%; bottom: 44%; height: 18%; }
+.city-silhouette span:nth-child(2) { right: 42%; bottom: 24%; height: 10%; background: #55b3d3; box-shadow: 0 0 10px #55b3d3; }
+.city-silhouette span:nth-child(3) { right: 70%; bottom: 52%; height: 14%; }
+.city-silhouette span:nth-child(4) { right: 9%; bottom: 68%; height: 8%; background: #55b3d3; box-shadow: 0 0 10px #55b3d3; }
+.city-silhouette span:nth-child(5) { right: 56%; bottom: 58%; height: 12%; }
+.city-silhouette span:nth-child(6) { right: 82%; bottom: 38%; height: 9%; background: #55b3d3; box-shadow: 0 0 10px #55b3d3; }
+
+.menu-red-light,
+.menu-blue-light {
+  position: absolute;
+  z-index: -1;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  filter: blur(55px);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.menu-red-light { right: 8%; bottom: 12%; background: #e54b43; }
+.menu-blue-light { right: 34%; top: 18%; background: #347f9f; }
 
 .menu-topbar,
 .menu-footer {
@@ -604,6 +649,9 @@ button {
   display: grid;
   gap: 0;
   margin-bottom: 24px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 8px;
 }
 
 .instruction-list > div {
@@ -667,7 +715,164 @@ button {
 }
 
 .selection-card {
-  width: min(100%, 520px);
+  width: min(100%, 760px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.level-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 18px;
+}
+
+.level-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  min-height: 145px;
+  border: 1px solid #ffffff1a;
+  border-radius: 2px;
+  padding: 13px;
+  background: #10161c;
+}
+
+.level-card-heading {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.level-card-heading > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #d7b14f;
+  color: #e5bc60;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.level-card-heading strong {
+  font-size: 0.82rem;
+}
+
+.level-card-heading small {
+  color: #b89b61;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+}
+
+.level-card p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #9fa8a6;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.level-status {
+  align-self: center;
+  color: #77d89a;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.level-status.locked {
+  color: #9a6c68;
+}
+
+.level-card.locked {
+  border-color: #ffffff0d;
+  opacity: 0.72;
+}
+
+.level-start-button {
+  min-width: 92px;
+  min-height: 34px;
+  border: 1px solid #d5ad4e;
+  border-radius: 2px;
+  background: #c99c3f;
+  color: #17140e;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.level-start-button:disabled {
+  border-color: #ffffff1a;
+  background: #20252a;
+  color: #737b7c;
+  cursor: not-allowed;
+}
+
+.survival-select-button {
+  width: 100%;
+  margin: 0 0 14px;
+}
+
+.settings-card {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+.settings-list {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.settings-list label {
+  display: grid;
+  gap: 8px;
+  color: #bdc4c1;
+  font-size: 0.78rem;
+}
+
+.settings-list label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-list output {
+  color: #e1b65a;
+  font-weight: 800;
+}
+
+.settings-list input[type="range"] {
+  width: 100%;
+  accent-color: #d3a84a;
+}
+
+.settings-controls {
+  margin-bottom: 20px;
+  border-top: 1px solid #ffffff15;
+  padding-top: 16px;
+}
+
+.settings-controls p {
+  color: #aeb6b3;
+  font-size: 0.75rem;
+  line-height: 1.8;
+}
+
+.settings-controls .menu-button {
+  margin-top: 10px;
+}
+
+.exit-card {
+  max-width: 430px;
+}
+
+.exit-actions {
+  display: flex;
+  gap: 10px;
 }
 
 .level-options {
@@ -719,6 +924,15 @@ button {
 @media (max-width: 520px) {
   .level-options {
     grid-template-columns: 1fr;
+  }
+  .level-card-grid {
+    grid-template-columns: 1fr;
+  }
+  .menu-content {
+    grid-template-columns: 1fr;
+  }
+  .mission-card {
+    display: none;
   }
 }
 

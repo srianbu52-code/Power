@@ -12,6 +12,11 @@
     <main class="game-shell">
       <section class="menu-screen" id="menu-screen" aria-label="Main menu">
         <div class="menu-noise" aria-hidden="true"></div>
+        <div class="city-silhouette" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="menu-red-light" aria-hidden="true"></div>
+        <div class="menu-blue-light" aria-hidden="true"></div>
         <header class="menu-topbar">
           <a class="brand-mark" href="#" aria-label="Power Outage home">
             <span class="brand-icon" aria-hidden="true">P</span>
@@ -28,27 +33,17 @@
             <div class="menu-actions">
               <button class="menu-button primary-button" id="play-button" type="button">
                 <span class="button-icon" aria-hidden="true">▶</span>
-                <span>Level 1: Tutorial</span>
+                <span>Play</span>
                 <span class="button-arrow" aria-hidden="true">↗</span>
               </button>
-              <button class="menu-button" id="level3-button" type="button">
-                <span class="button-icon text-icon" aria-hidden="true">3</span>
-                <span>Level 3: Generator Crisis</span>
+              <button class="menu-button" id="select-button" type="button">
+                <span class="button-icon text-icon" aria-hidden="true">⌖</span>
+                <span>Level Selection</span>
                 <span class="button-arrow" aria-hidden="true">↗</span>
               </button>
-              <button class="menu-button" id="level4-button" type="button">
-                <span class="button-icon text-icon" aria-hidden="true">4</span>
-                <span>Level 4: Total Blackout</span>
-                <span class="button-arrow" aria-hidden="true">↗</span>
-              </button>
-              <button class="menu-button" id="level5-button" type="button">
-                <span class="button-icon text-icon" aria-hidden="true">5</span>
-                <span>Level 5: Last Power Source</span>
-                <span class="button-arrow" aria-hidden="true">↗</span>
-              </button>
-              <button class="menu-button" id="survival-button" type="button">
-                <span class="button-icon text-icon" aria-hidden="true">!</span>
-                <span>Survival Run</span>
+              <button class="menu-button" id="settings-button" type="button">
+                <span class="button-icon text-icon" aria-hidden="true">⚙</span>
+                <span>Settings</span>
                 <span class="button-arrow" aria-hidden="true">↗</span>
               </button>
               <button class="menu-button" id="how-button" type="button">
@@ -56,9 +51,9 @@
                 <span>How to Play</span>
                 <span class="button-arrow" aria-hidden="true">↗</span>
               </button>
-              <button class="menu-button" id="select-button" type="button">
-                <span class="button-icon text-icon" aria-hidden="true">⌖</span>
-                <span>Select</span>
+              <button class="menu-button exit-menu-button" id="exit-button" type="button">
+                <span class="button-icon text-icon" aria-hidden="true">×</span>
+                <span>Exit</span>
                 <span class="button-arrow" aria-hidden="true">↗</span>
               </button>
             </div>
@@ -113,18 +108,87 @@
           </div>
         </section>
 
+        <section class="menu-subpanel" id="settings-panel" aria-labelledby="settings-title" hidden>
+          <div class="subpanel-card settings-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> System settings <span class="eyebrow-separator">/</span> 03</p>
+            <h2 id="settings-title">Settings</h2>
+            <div class="settings-list">
+              <label>
+                <span><strong>Master Volume</strong><output id="master-volume-output">100%</output></span>
+                <input id="master-volume" type="range" min="0" max="100" value="100">
+              </label>
+              <label>
+                <span><strong>Music Volume</strong><output id="music-volume-output">70%</output></span>
+                <input id="music-volume" type="range" min="0" max="100" value="70">
+              </label>
+              <label>
+                <span><strong>Sound Effects</strong><output id="effects-volume-output">100%</output></span>
+                <input id="effects-volume" type="range" min="0" max="100" value="100">
+              </label>
+            </div>
+            <div class="settings-controls">
+              <strong>Keyboard</strong>
+              <p><kbd>WASD</kbd> or <kbd>Arrow keys</kbd> move <b>•</b> <kbd>E</kbd> repairs <b>•</b> <kbd>P</kbd> or <kbd>Esc</kbd> pauses</p>
+              <button class="menu-button" id="settings-restart-button" type="button">Restart Current Level</button>
+            </div>
+            <button class="menu-button back-button" data-menu-back type="button"><span aria-hidden="true">←</span> Back to menu</button>
+          </div>
+        </section>
+
+        <section class="menu-subpanel" id="exit-panel" aria-labelledby="exit-title" hidden>
+          <div class="subpanel-card exit-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Shutdown <span class="eyebrow-separator">/</span> 04</p>
+            <h2 id="exit-title">Leave the station?</h2>
+            <p class="subpanel-description">Your unlocked levels are saved on this device.</p>
+            <div class="exit-actions">
+              <button class="menu-button primary-button" id="exit-confirm-button" type="button">Exit Game</button>
+              <button class="menu-button" data-menu-back type="button">Cancel</button>
+            </div>
+          </div>
+        </section>
+
         <section class="menu-subpanel" id="select-panel" aria-labelledby="select-title" hidden>
           <div class="subpanel-card selection-card">
-            <p class="eyebrow"><span class="eyebrow-line"></span> Level and crew selection <span class="eyebrow-separator">/</span> 02</p>
-            <h2 id="select-title">Choose a level and survivor.</h2>
-            <p class="subpanel-description">Select any level to play it immediately. Your survivor choice sets the field-light color.</p>
-            <div class="level-options" role="group" aria-label="Choose a level">
-              <button class="level-option" data-level-mode="tutorial" type="button"><span>01</span><strong>Level 1: Tutorial</strong></button>
-              <button class="level-option" data-level-mode="level2" type="button"><span>02</span><strong>Level 2: Refinery</strong></button>
-              <button class="level-option" data-level-mode="level3" type="button"><span>03</span><strong>Level 3: Generator Crisis</strong></button>
-              <button class="level-option" data-level-mode="level4" type="button"><span>04</span><strong>Level 4: Total Blackout</strong></button>
-              <button class="level-option" data-level-mode="level5" type="button"><span>05</span><strong>Level 5: Last Power Source</strong></button>
+            <p class="eyebrow"><span class="eyebrow-line"></span> Mission directory <span class="eyebrow-separator">/</span> 02</p>
+            <h2 id="select-title">Level selection</h2>
+            <p class="subpanel-description">Complete each level to unlock the next one.</p>
+            <div class="level-card-grid" role="group" aria-label="Choose a level">
+              <article class="level-card" data-level-card="1">
+                <div class="level-card-heading"><span>L1</span><strong>Emergency Start</strong><small>VERY EASY</small></div>
+                <p>Repair one generator and learn movement and flashlight controls.</p>
+                <span class="level-status" data-level-status="1">UNLOCKED</span>
+                <button class="level-start-button" data-level-mode="tutorial" type="button">Start Level</button>
+              </article>
+              <article class="level-card" data-level-card="2">
+                <div class="level-card-heading"><span>L2</span><strong>Flickering Darkness</strong><small>EASY</small></div>
+                <p>Restore five refinery generators while avoiding threats and hazards.</p>
+                <span class="level-status" data-level-status="2">LOCKED</span>
+                <button class="level-start-button" data-level-mode="level2" type="button" disabled>Start Level</button>
+              </article>
+              <article class="level-card" data-level-card="3">
+                <div class="level-card-heading"><span>L3</span><strong>Generator Crisis</strong><small>EASY-MEDIUM</small></div>
+                <p>Repair three industrial generators and react to staged hazards.</p>
+                <span class="level-status" data-level-status="3">LOCKED</span>
+                <button class="level-start-button" data-level-mode="level3" type="button" disabled>Start Level</button>
+              </article>
+              <article class="level-card" data-level-card="4">
+                <div class="level-card-heading"><span>L4</span><strong>Total Blackout</strong><small>MEDIUM</small></div>
+                <p>Cross temporary darkness zones and restore three generators.</p>
+                <span class="level-status" data-level-status="4">LOCKED</span>
+                <button class="level-start-button" data-level-mode="level4" type="button" disabled>Start Level</button>
+              </article>
+              <article class="level-card" data-level-card="5">
+                <div class="level-card-heading"><span>L5</span><strong>Last Power Source</strong><small>MEDIUM-HARD</small></div>
+                <p>Complete three repair stages as enemy activity gradually rises.</p>
+                <span class="level-status" data-level-status="5">LOCKED</span>
+                <button class="level-start-button" data-level-mode="level5" type="button" disabled>Start Level</button>
+              </article>
             </div>
+            <button class="menu-button survival-select-button" id="survival-button" type="button">
+              <span class="button-icon text-icon" aria-hidden="true">!</span>
+              <span>Survival Run</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
             <div class="survivor-options" role="group" aria-label="Choose a survivor">
               <button class="survivor-option selected" data-survivor="Rook" data-initial="R" data-color="#f2bd5b" aria-pressed="true" type="button">
                 <span class="option-avatar rook-avatar">R</span><span><strong>Rook</strong><small>Field mechanic</small></span><span class="option-check" aria-hidden="true">✓</span>
